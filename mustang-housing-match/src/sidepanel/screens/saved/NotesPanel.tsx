@@ -21,7 +21,7 @@ export function NotesPanel({ notes, onAdd }: { notes: Note[]; onAdd: (text: stri
     <Section title="Notes" aside={ordered.length ? `${ordered.length}` : undefined} id="notes">
       <Card>
         {ordered.length === 0 ? (
-          <p class="small muted">Nothing yet. Jot down what you saw on a tour or what the landlord said; your roommates see it too.</p>
+          <p class="small muted">Nothing yet. Jot down what you saw on a tour or what the landlord told you. Notes stay on this device, for you.</p>
         ) : (
           <ul class="notes">
             {ordered.map((n) => (
@@ -36,7 +36,7 @@ export function NotesPanel({ notes, onAdd }: { notes: Note[]; onAdd: (text: stri
           <textarea
             class="composer__input"
             aria-label="New note"
-            placeholder="Add a note for the group"
+            placeholder="Add a note"
             value={draft}
             rows={2}
             onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}

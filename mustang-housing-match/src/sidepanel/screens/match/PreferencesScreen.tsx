@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { AMENITIES, type AmenityId, type Category, type LeaseType, type Preferences, type Priority, type RoomType, type TransportMode } from "@/core/domain";
+import { AMENITIES, PRIORITY_RANKS, assignPriorityRank, type AmenityId, type Category, type LeaseType, type Preferences, type Priority, type RoomType, type TransportMode } from "@/core/domain";
 import { releaseScope, scoredCategories, type ReleaseScope } from "@/core/release";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -95,20 +95,20 @@ export function PreferencesScreen({ initial, onSave, onBack, onPreview, canGoBac
       </div>
 
       <div>
-        <div class="field__label">How important is each?</div>
-        <p class="small muted" style="margin-bottom:8px">Higher priorities count more toward your match.</p>
+        <div class="field__label">Rank what matters</div>
+        <p class="small muted" style="margin-bottom:8px">1 matters most and 4 matters least. Each rank can be used only once. Choosing a rank that is taken swaps the two.</p>
         <Card>
           <div class="prefs__priorities">
             {scoredCategories(scope).map((c) => (
               <div class="priority" key={c}>
                 <span class="priority__label">{CATEGORY_TEXT[c]}</span>
-                <ChoiceGroup<Priority>
-                  label={`${CATEGORY_TEXT[c]} priority`}
+                <ChoiceGroup<string>
+                  label={`${CATEGORY_TEXT[c]} rank`}
                   hideLabel
                   compact
-                  value={p.priorities[c]}
-                  onChange={(v) => update({ priorities: { ...p.priorities, [c]: v } })}
-                  choices={[{ value: "low", label: "Low" }, { value: "med", label: "Med" }, { value: "high", label: "High" }]}
+                  value={String(p.priorities[c])}
+                  onChange={(v) => update({ priorities: assignPriorityRank(p.priorities, c, Number(v) as Priority) })}
+                  choices={PRIORITY_RANKS.map((rank) => ({ value: String(rank), label: String(rank) }))}
                 />
               </div>
             ))}

@@ -53,7 +53,25 @@ describe("MatchController", () => {
     const again = new MatchController(s);
     await again.init();
     expect(again.state.screen).toBe("analyze");
+    expect(again.state.welcomeBack).toBe(true);
     expect(again.state.page.status).toBe("supported");
+  });
+
+  it("remembers onboarding in local storage when Chrome sync is unavailable", async () => {
+    const s = fakeServices();
+    s.sync = {
+      get: async () => { throw new Error("sync disabled"); },
+      set: async () => { throw new Error("sync disabled"); },
+      remove: async () => { throw new Error("sync disabled"); },
+    };
+    const c = new MatchController(s);
+    await c.init();
+    expect(c.state.screen).toBe("welcome");
+    await c.skipWelcome();
+    const again = new MatchController(s);
+    await again.init();
+    expect(again.state.screen).toBe("analyze");
+    expect(again.state.onboarded).toBe(true);
   });
 
   it("captures, reviews, scores with a Commute, and recomputes on preference change without a lookup", async () => {

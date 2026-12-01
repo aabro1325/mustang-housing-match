@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mustang Housing Match",
-  "version": "1.0.0",
-  "description": "Score off-campus rentals for Cal Poly: capture a listing, compare cost and commute, and decide with roommates.",
+  "version": "1.1.0",
+  "description": "Score an off-campus rental for Cal Poly: capture the listing, see cost and commute, and download a comparison.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "storage", "scripting", "activeTab"],
   "host_permissions": [
@@ -11,8 +11,8 @@
     "https://*.apartments.com/*",
     "https://*.redfin.com/*",
     "https://*.facebook.com/*",
-    "https://api.openrouteservice.org/*",
-    "https://transit.land/*"
+    "https://nominatim.openstreetmap.org/*",
+    "https://router.project-osrm.org/*"
   ],
   "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "src/sidepanel/index.html" },

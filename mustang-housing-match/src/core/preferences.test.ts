@@ -1,13 +1,26 @@
 import { describe, it, expect } from "vitest";
-import { mergePreferences, type Preferences } from "./domain";
+import { assignPriorityRank, mergePreferences, type Preferences } from "./domain";
 
 describe("mergePreferences", () => {
   it("fills omitted priorities so scoring cannot throw", () => {
-    const prefs = mergePreferences({ budget: 1400, priorities: { cost: "high" } } as Partial<Preferences>);
+    const prefs = mergePreferences({ budget: 1400, priorities: { cost: 1 } } as Partial<Preferences>);
     expect(prefs.budget).toBe(1400);
-    expect(prefs.priorities).toEqual({ cost: "high", commute: "high", lease: "med", amenities: "low" });
+    expect(prefs.priorities).toEqual({ cost: 1, commute: 2, lease: 3, amenities: 4 });
     expect(prefs.maxCommuteMinutes).toBe(15);
     expect(prefs.transportMode).toBe("bike");
+  });
+
+  it("migrates low, medium, and high into a unique 1-4 ranking", () => {
+    const prefs = mergePreferences({
+      priorities: { cost: "high", commute: "high", lease: "med", amenities: "low" },
+    } as unknown as Partial<Preferences>);
+    expect(prefs.priorities).toEqual({ cost: 1, commute: 2, lease: 3, amenities: 4 });
+    expect(new Set(Object.values(prefs.priorities)).size).toBe(4);
+  });
+
+  it("keeps a saved unique ranking", () => {
+    const prefs = mergePreferences({ priorities: { cost: 4, commute: 1, lease: 2, amenities: 3 } });
+    expect(prefs.priorities).toEqual({ cost: 4, commute: 1, lease: 2, amenities: 3 });
   });
 
   it("drops junk amenity ids and non-positive commute limits", () => {
@@ -17,5 +30,13 @@ describe("mergePreferences", () => {
     });
     expect(prefs.maxCommuteMinutes).toBe(15);
     expect(prefs.wantedAmenities).toEqual(["laundry"]);
+  });
+});
+
+describe("assignPriorityRank", () => {
+  it("swaps so a rank is never used twice", () => {
+    const next = assignPriorityRank({ cost: 1, commute: 2, lease: 3, amenities: 4 }, "amenities", 1);
+    expect(next).toEqual({ cost: 4, commute: 2, lease: 3, amenities: 1 });
+    expect(new Set(Object.values(next)).size).toBe(4);
   });
 });

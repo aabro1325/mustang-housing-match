@@ -27,6 +27,14 @@ export function hasType(node: unknown, type: string): node is Record<string, unk
   return t === type || (Array.isArray(t) && t.includes(type));
 }
 
+/** "1,312 sq ft" or "1180 sqft" → 1312. Returns null when the page doesn't state an area. */
+export function parseSqft(s: string): number | null {
+  const m = /([\d,]{2,})\s*(?:sq\.?\s*ft|sqft|square feet)\b/i.exec(s);
+  if (!m?.[1]) return null;
+  const n = Number(m[1].replace(/,/g, ""));
+  return Number.isFinite(n) && n >= 50 ? n : null;
+}
+
 export function num(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string") {

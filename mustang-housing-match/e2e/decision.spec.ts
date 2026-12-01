@@ -85,17 +85,23 @@ test("decide on saved listings: status, notes, tour, compare, group's first choi
   await expect(strip.getByText(/124 Hathway Ave/)).toBeVisible();
   await expect(panel.getByRole("table", { name: "Total cost, not just rent" })).toBeVisible();
   await expect(panel.getByText("Estimated total / month")).toBeVisible();
+  await expect(panel.getByText("Square feet")).toBeVisible();
+  await expect(panel.getByText("Score breakdown")).toBeVisible();
+  await expect(panel.getByText("Distance to Cal Poly")).toBeVisible();
+  await expect(panel.getByText(/Great light in the living room/)).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Open listing" })).toBeVisible();
   await panel.screenshot({ path: "test-results/compare.png", fullPage: true });
 
-  // Roommates: the group's first choice sets Selected on exactly one listing.
-  await panel.getByRole("button", { name: "Review with roommates" }).click();
-  await expect(panel.getByRole("heading", { name: /One shortlist\. One voice\./ })).toBeVisible();
-  await expect(panel.getByText("Recommended to explore")).toBeVisible();
-  await panel.getByRole("button", { name: "Save as Group's First Choice" }).click();
-  await expect(panel.getByRole("button", { name: "Group's first choice ✓" })).toBeVisible();
-  await expect(panel.getByText(/is the group's first choice\./)).toBeVisible();
-  await panel.screenshot({ path: "test-results/groupfit.png", fullPage: true });
-
-  await panel.getByRole("tab", { name: "Saved" }).click();
-  await expect(panel.getByRole("article").filter({ hasText: /Selected/ })).toHaveCount(1);
+  const [download] = await Promise.all([
+    panel.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download comparison PDF" }).click(),
+  ]);
+  const file = await download.path();
+  expect(file).toBeTruthy();
+  const { readFile } = await import("node:fs/promises");
+  const pdf = await readFile(file!);
+  expect(pdf.byteLength).toBeGreaterThan(400);
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(pdf.toString("latin1")).toContain("Great light");
+  expect(pdf.toString("latin1")).toContain("Score breakdown");
 });

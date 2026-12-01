@@ -12,7 +12,7 @@ export const MAYA: Preferences = {
   leaseType: "school-year",
   roomType: "private",
   wantedAmenities: ["parking", "laundry", "utilitiesIncluded"],
-  priorities: { cost: "high", commute: "high", lease: "med", amenities: "low" },
+  priorities: { cost: 1, commute: 2, lease: 3, amenities: 4 },
 };
 
 function foothillFacts(): ListingFacts {

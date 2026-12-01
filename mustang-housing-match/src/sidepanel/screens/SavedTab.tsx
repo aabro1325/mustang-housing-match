@@ -12,7 +12,7 @@ import { savedView } from "./saved/savedView";
 
 type Sort = "recent" | "score";
 
-export function SavedTab({ controller, onGoMatch, onGoRoommates }: { controller: SharingController; onGoMatch: () => void; onGoRoommates: () => void }) {
+export function SavedTab({ controller, onGoMatch }: { controller: SharingController; onGoMatch: () => void }) {
   const s = useStore(controller.store);
   const [sort, setSort] = useState<Sort>("recent");
   useEffect(() => { void controller.init(); }, [controller]);
@@ -49,7 +49,7 @@ export function SavedTab({ controller, onGoMatch, onGoRoommates }: { controller:
   const sources = new Set(s.saved.map((x) => SOURCE_LABEL[x.listing.source]));
   const count = s.saved.length;
   const lede = count === 0
-    ? "Listings you save from the Match tab land here, for you and your roommates."
+    ? "Listings you save from the Match tab land here."
     : `${count} saved listing${count === 1 ? "" : "s"} from ${sources.size} source${sources.size === 1 ? "" : "s"}. Same cost basis, per person.`;
 
   return (
@@ -71,7 +71,6 @@ export function SavedTab({ controller, onGoMatch, onGoRoommates }: { controller:
               <strong>{s.list.name}</strong>
             )}
           </div>
-          <Button variant="link" onClick={onGoRoommates}>{s.list.members.length} {s.list.members.length === 1 ? "member" : "members"}</Button>
         </div>
       )}
 

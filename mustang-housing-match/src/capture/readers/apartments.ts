@@ -1,6 +1,6 @@
 import { emptyFacts, listed, type FloorPlan } from "@/core/domain";
 import { leaseTypeFromText, parseMoney } from "@/core/textListing";
-import { applyAmenityText, get, hasType, jsonLd, num, postalAddress, text } from "./shared";
+import { applyAmenityText, get, hasType, jsonLd, num, parseSqft, postalAddress, text } from "./shared";
 import type { RawCapture } from "./types";
 
 function bedsBaths(s: string): { beds: number | null; baths: number | null } {
@@ -60,10 +60,12 @@ export function readApartments(doc: Document, url: string): RawCapture {
     const price = parseMoney(text(row.querySelector(".rentLabel")) || t);
     const bb = bedsBaths(text(row.querySelector(".detailsTextWrapper")) || t);
     const dep = /\$\s*([\d,]+)\s*deposit/i.exec(t);
+    const sqft = parseSqft(text(row.querySelector(".detailsTextWrapper")) || t);
     const f: FloorPlan["facts"] = {};
     if (price != null) f.rent = listed(price);
     if (bb.beds != null) f.bedrooms = listed(bb.beds);
     if (bb.baths != null) f.bathrooms = listed(bb.baths);
+    if (sqft != null) f.sqft = listed(sqft);
     if (dep && dep[1]) f.deposit = listed(Number(dep[1].replace(/,/g, "")));
     const label = [bb.beds != null ? `${bb.beds} bd` : null, bb.baths != null ? `${bb.baths} ba` : null].filter(Boolean).join(" / ");
     return { id: name, name: `${name} · ${label}${price != null ? ` · $${price.toLocaleString("en-US")}` : ""}`, facts: f };
