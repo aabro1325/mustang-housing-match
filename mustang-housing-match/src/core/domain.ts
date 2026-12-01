@@ -32,6 +32,8 @@ export interface ListingFacts {
   /** Monthly amounts in dollars. */
   parkingFee: Fact<number>;
   otherMonthlyFees: Fact<number>;
+  /** Interior area, when the listing states it. */
+  sqft: Fact<number>;
 }
 
 export function emptyFacts(): ListingFacts {
@@ -47,13 +49,14 @@ export function emptyFacts(): ListingFacts {
     applicationFee: notListed(),
     parkingFee: notListed(),
     otherMonthlyFees: notListed(),
+    sqft: notListed(),
   };
 }
 
 export interface FloorPlan {
   id: string;
   name: string;
-  facts: Partial<Pick<ListingFacts, "rent" | "bedrooms" | "bathrooms" | "deposit" | "leaseType">>;
+  facts: Partial<Pick<ListingFacts, "rent" | "bedrooms" | "bathrooms" | "deposit" | "leaseType" | "sqft">>;
 }
 
 export interface Listing {
@@ -70,7 +73,9 @@ export interface Listing {
 
 export type TransportMode = "walk" | "bike" | "bus" | "car";
 export const TRANSPORT_MODES: TransportMode[] = ["walk", "bike", "bus", "car"];
-export type Priority = "low" | "med" | "high";
+/** 1 is the most important. Each rank is used once across the four categories. */
+export type Priority = 1 | 2 | 3 | 4;
+export const PRIORITY_RANKS: Priority[] = [1, 2, 3, 4];
 export type RoomType = "private" | "shared";
 export type Category = "cost" | "commute" | "lease" | "amenities";
 export const CATEGORIES: Category[] = ["cost", "commute", "lease", "amenities"];
@@ -93,10 +98,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   leaseType: "school-year",
   roomType: "private",
   wantedAmenities: ["parking", "laundry", "utilitiesIncluded"],
-  priorities: { cost: "high", commute: "high", lease: "med", amenities: "low" },
+  priorities: { cost: 1, commute: 2, lease: 3, amenities: 4 },
 };
 
-const PRIORITY_VALUES: Priority[] = ["low", "med", "high"];
+/** Legacy low/med/high importance. Higher means it mattered more. Rank numbers are the opposite direction. */
+const LEGACY_IMPORTANCE: Record<string, number> = { high: 3, med: 2, medium: 2, low: 1 };
 const TRANSPORT_VALUES: TransportMode[] = ["walk", "bike", "bus", "car"];
 const LEASE_VALUES: LeaseType[] = ["school-year", "month-to-month", "12-month"];
 const ROOM_VALUES: RoomType[] = ["private", "shared"];
@@ -112,7 +118,7 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
 export function mergePreferences(saved: Partial<Preferences> | null | undefined): Preferences {
   const base = DEFAULT_PREFERENCES;
   if (!saved || typeof saved !== "object") return { ...base, priorities: { ...base.priorities }, wantedAmenities: [...base.wantedAmenities] };
-  const incoming = (saved.priorities ?? {}) as Partial<Preferences["priorities"]>;
+  const incoming = (saved.priorities ?? {}) as Partial<Record<Category, unknown>>;
   const budget =
     saved.budget === null ? null
     : typeof saved.budget === "number" && Number.isFinite(saved.budget) && saved.budget > 0 ? saved.budget
@@ -131,13 +137,52 @@ export function mergePreferences(saved: Partial<Preferences> | null | undefined)
     leaseType: oneOf(saved.leaseType, LEASE_VALUES, base.leaseType),
     roomType: oneOf(saved.roomType, ROOM_VALUES, base.roomType),
     wantedAmenities,
-    priorities: {
-      cost: oneOf(incoming.cost, PRIORITY_VALUES, base.priorities.cost),
-      commute: oneOf(incoming.commute, PRIORITY_VALUES, base.priorities.commute),
-      lease: oneOf(incoming.lease, PRIORITY_VALUES, base.priorities.lease),
-      amenities: oneOf(incoming.amenities, PRIORITY_VALUES, base.priorities.amenities),
-    },
+    priorities: normalizePriorities(incoming),
   };
+}
+
+function isRank(value: unknown): value is Priority {
+  return value === 1 || value === 2 || value === 3 || value === 4;
+}
+
+function isUniqueRanking(incoming: Partial<Record<Category, unknown>>): incoming is Record<Category, Priority> {
+  const values = CATEGORIES.map((c) => incoming[c]);
+  return values.every(isRank) && new Set(values).size === CATEGORIES.length;
+}
+
+function importanceOf(value: unknown, fallback: number): number {
+  if (isRank(value)) return 5 - value;
+  if (typeof value === "string" && value.toLowerCase() in LEGACY_IMPORTANCE) return LEGACY_IMPORTANCE[value.toLowerCase()]!;
+  return fallback;
+}
+
+/**
+ * Stored preferences from the low/med/high build, and any ties, become a 1–4 ranking
+ * where each rank is used once. 1 is the most important. Ties break in category order.
+ * A complete unique ranking is kept as the student saved it.
+ */
+export function normalizePriorities(incoming: Partial<Record<Category, unknown>> | null | undefined): Record<Category, Priority> {
+  const source = incoming ?? {};
+  if (isUniqueRanking(source)) {
+    return { cost: source.cost, commute: source.commute, lease: source.lease, amenities: source.amenities };
+  }
+  const fallback: Record<Category, number> = { cost: 4, commute: 3, lease: 2, amenities: 1 };
+  const ordered = [...CATEGORIES].sort((a, b) => importanceOf(source[b], fallback[b]) - importanceOf(source[a], fallback[a]) || CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));
+  const out = {} as Record<Category, Priority>;
+  ordered.forEach((category, index) => {
+    out[category] = (index + 1) as Priority;
+  });
+  return out;
+}
+
+/** Give `category` the rank, and give the category that had it this category's previous rank. */
+export function assignPriorityRank(priorities: Record<Category, Priority>, category: Category, rank: Priority): Record<Category, Priority> {
+  const previous = priorities[category];
+  if (previous === rank) return priorities;
+  const occupant = CATEGORIES.find((c) => c !== category && priorities[c] === rank);
+  const next = { ...priorities, [category]: rank };
+  if (occupant) next[occupant] = previous;
+  return next;
 }
 
 export interface GeoPoint {

@@ -8,27 +8,21 @@
   </head>
   <body>
     <main>
-      <h1>Commute API keys</h1>
+      <h1>Commute</h1>
       <p>
-        Distance and travel times use openrouteservice and Transitland. Keys stay in this browser
-        (<code>chrome.storage.local</code>). They are not part of the extension package. Leave both blank to
-        skip live lookups; the panel will say commute isn't set up instead of inventing a time.
+        Distance and travel times are included. You do not need an API key.
+        Known San Luis Obispo streets use a distance estimate on this device.
+        Other addresses are geocoded and routed with OpenStreetMap when the network is available.
+        If that lookup fails, the panel still shows the distance estimate instead of asking you to paste a key.
       </p>
-      <form id="keys">
-        <label for="ors">openrouteservice key</label>
-        <input id="ors" name="ors" type="password" autocomplete="off" spellcheck="false" />
-        <label for="transit">Transitland key</label>
-        <input id="transit" name="transit" type="password" autocomplete="off" spellcheck="false" />
-        <button type="submit">Save keys</button>
-        <p id="status" role="status"></p>
-      </form>
       <h2>What gets sent</h2>
       <ul>
-        <li>The listing address is sent to openrouteservice to find coordinates and walk, bike, and driving routes to Kennedy Library.</li>
-        <li>Those coordinates are sent to Transitland for a weekday morning bus itinerary.</li>
-        <li>Preferences and saved listings stay on this device unless a developer build is pointed at a shared backend.</li>
+        <li>For an address this extension does not already know, the street address is sent to Nominatim (OpenStreetMap) to find coordinates.</li>
+        <li>Those coordinates are sent to the public OSRM router for a walk, bike, and driving route to Kennedy Library.</li>
+        <li>Bus time is estimated from the driving route (or from the map distance). It is not a live transit itinerary.</li>
+        <li>Preferences, notes, and saved listings stay on this device.</li>
       </ul>
+      <p>Estimates are labelled on the scorecard. Confirm the trip with a map before you rely on it.</p>
     </main>
-    <script type="module" src="./main.ts"></script>
   </body>
 </html>

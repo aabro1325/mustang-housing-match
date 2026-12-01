@@ -22,7 +22,7 @@ const review: ReviewDraft = {
 
 describe("alpha preferences and review", () => {
   it("keeps only the Match tab", () => {
-    expect(visibleTabs("full").map((t) => t.id)).toEqual(["match", "saved", "compare", "roommates"]);
+    expect(visibleTabs("full").map((t) => t.id)).toEqual(["match", "saved", "compare"]);
     expect(visibleTabs("alpha").map((t) => t.id)).toEqual(["match"]);
   });
 
@@ -32,11 +32,11 @@ describe("alpha preferences and review", () => {
     expect(screen.getByLabelText("Maximum monthly budget")).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Lease length" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Your room" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Cost priority" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Lease priority" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Amenities priority" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Cost rank" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Lease rank" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Amenities rank" })).toBeTruthy();
     expect(screen.queryByLabelText("Maximum commute time")).toBeNull();
-    expect(screen.queryByRole("radiogroup", { name: "Commute priority" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Commute rank" })).toBeNull();
     cleanup();
   });
 
@@ -59,6 +59,19 @@ describe("alpha preferences and review", () => {
       <ReviewScreen review={review} scope="full" onEdit={noop} onAmenity={noop} onRentBasis={noop} onPlan={noop} onConfirm={noop} onBack={noop} />,
     );
     expect(screen.getByRole("heading", { name: "Fees and deposit" })).toBeTruthy();
+    cleanup();
+  });
+});
+
+describe("priority ranks", () => {
+  it("swaps ranks so the same number cannot be selected twice", () => {
+    render(<PreferencesScreen initial={MAYA} onSave={vi.fn()} onBack={vi.fn()} canGoBack scope="full" />);
+    const cost = screen.getByRole("radiogroup", { name: "Cost rank" });
+    const amenities = screen.getByRole("radiogroup", { name: "Amenities rank" });
+    expect(cost.querySelector("[aria-checked='true']")?.textContent).toBe("1");
+    fireEvent.click(amenities.querySelector("[data-value='1']")!);
+    expect(amenities.querySelector("[aria-checked='true']")?.textContent).toBe("1");
+    expect(cost.querySelector("[aria-checked='true']")?.textContent).toBe("4");
     cleanup();
   });
 });

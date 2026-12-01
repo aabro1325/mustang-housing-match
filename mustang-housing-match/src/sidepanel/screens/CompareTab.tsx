@@ -6,6 +6,7 @@ import { useStore } from "../state/store";
 import type { SharingController } from "../state/sharing";
 import type { TabId } from "../components/TabBar";
 import { compareView } from "./compare/compareView";
+import { downloadComparison } from "./compare/comparisonReport";
 import { CompareTable } from "./compare/CompareTable";
 
 /** Finalists side by side, scored against this Member's Preferences. */
@@ -62,9 +63,9 @@ export function CompareTab({ controller, onNavigate }: { controller: SharingCont
         <Notice tone="warn" title={view.verdict.title}>{view.verdict.body}</Notice>
       )}
 
-      <Button onClick={() => onNavigate("roommates")}>Review with roommates</Button>
+      <Button onClick={() => downloadComparison(view, s.prefs!)}>Download comparison PDF</Button>
       <Button variant="secondary" onClick={() => onNavigate("saved")}>Back to saved listings</Button>
-      <p class="fine">* Best fit for your preferences. Your roommates' scores are on the Roommates tab.</p>
+      <p class="fine">* Best fit for your preferences. The PDF is for you. It is not sent to anyone else.</p>
     </div>
   );
 }

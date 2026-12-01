@@ -1,5 +1,5 @@
 // Pure derivation for the Compare tab: one column per Finalist, scored against this Member's Preferences.
-import { AMENITIES, type AmenityId, type Preferences, type SavedListing } from "@/core/domain";
+import { AMENITIES, CATEGORIES, type AmenityId, type Preferences, type SavedListing } from "@/core/domain";
 import { AMENITY_LABEL, LEASE_LABEL, MODE_LABEL, fitScore, preferredMinutes, type FitScoreResult } from "@/core/scoring";
 import type { CostLineId } from "@/core/cost";
 import { scoreBand } from "../match/ScorecardScreen";
@@ -27,6 +27,11 @@ export interface CompareColumn {
   amenities: Record<AmenityId, "yes" | "no" | "unknown">;
   deposit: string;
   applicationFee: string;
+  sqft: string;
+  miles: number | null;
+  scoreBreakdown: string;
+  notes: string;
+  sourceUrl: string | null;
   unknowns: number;
   watchOuts: number;
 }
@@ -70,6 +75,8 @@ export function compareView(finalists: SavedListing[], prefs: Preferences): Comp
     const result = fitScore(f, saved.commute, prefs);
     const total = result.estimatedMonthlyTotal;
     const minutes = preferredMinutes(saved.commute, prefs.transportMode);
+    const mode = saved.commute?.kind === "ok" ? saved.commute.modes[prefs.transportMode] : null;
+    const miles = mode?.kind === "ok" ? mode.miles : null;
     const amenities = Object.fromEntries(
       AMENITIES.map((a) => [a, f.amenities[a].value === true ? "yes" : f.amenities[a].value === false ? "no" : "unknown"]),
     ) as Record<AmenityId, "yes" | "no" | "unknown">;
@@ -96,6 +103,14 @@ export function compareView(finalists: SavedListing[], prefs: Preferences): Comp
       amenities,
       deposit: f.deposit.value === null ? "Not listed" : money(f.deposit.value),
       applicationFee: f.applicationFee.value === null ? "Not listed" : money(f.applicationFee.value),
+      sqft: f.sqft.value === null ? "Not listed" : `${Math.round(f.sqft.value).toLocaleString("en-US")} sq ft`,
+      miles,
+      scoreBreakdown: CATEGORIES.map((c) => {
+        const row = result.categories[c];
+        return `${c} ${Math.round(row.points)}/${row.max}`;
+      }).join(", "),
+      notes: saved.notes.length ? saved.notes.map((n) => n.text).join(" · ") : "None",
+      sourceUrl: saved.listing.sourceUrl,
       unknowns,
       watchOuts: result.watchOuts.length,
     };

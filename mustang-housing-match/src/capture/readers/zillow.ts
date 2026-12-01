@@ -1,6 +1,6 @@
 import { emptyFacts, listed, type FloorPlan, type ListingFacts } from "@/core/domain";
 import { leaseTypeFromMonths, leaseTypeFromText, parseMoney } from "@/core/textListing";
-import { applyAmenityText, get, hasType, jsonLd, num, postalAddress, str } from "./shared";
+import { applyAmenityText, get, hasType, jsonLd, num, parseSqft, postalAddress, str, text } from "./shared";
 import type { RawCapture } from "./types";
 
 function nextData(doc: Document): unknown {
@@ -98,6 +98,12 @@ function readHome(nd: unknown, facts: ListingFacts, warnings: string[]): boolean
   return true;
 }
 
+function readHomeSqft(doc: Document, facts: ListingFacts): void {
+  if (facts.sqft.provenance !== "NotListed") return;
+  const sqft = parseSqft(text(doc.body));
+  if (sqft != null) facts.sqft = listed(sqft);
+}
+
 function unitPlan(planName: string, unit: Record<string, unknown>, warnings: string[]): FloorPlan {
   const beds = num(unit.beds);
   const baths = num(unit.baths);
@@ -106,12 +112,15 @@ function unitPlan(planName: string, unit: Record<string, unknown>, warnings: str
   const lease = leaseTypeFromText(str(leaseDetail.leaseTerm));
   const deposit = parseMoney(str(leaseDetail.deposit) ?? (typeof leaseDetail.deposit === "number" ? String(leaseDetail.deposit) : null)) ?? parseMoney(str(unit.depositsAndFees));
   if (str(leaseDetail.leaseTerm) && !lease) warnings.push(`Lease term "${str(leaseDetail.leaseTerm)}" not recognised`);
-  const unitNo = str(unit.unitNumber) ?? str(unit.name);
+  const named = str(unit.name);
+  const unitNo = str(unit.unitNumber) ?? (named && named !== planName ? named : null);
   const label = [beds != null ? `${beds} bd` : null, baths != null ? `${baths} ba` : null].filter(Boolean).join(" / ");
+  const sqft = num(unit.sqft) ?? num(unit.area) ?? parseSqft(str(unit.name) ?? "");
   const facts: FloorPlan["facts"] = {};
   if (price != null) facts.rent = listed(price);
   if (beds != null) facts.bedrooms = listed(beds);
   if (baths != null) facts.bathrooms = listed(baths);
+  if (sqft != null) facts.sqft = listed(sqft);
   if (deposit != null) facts.deposit = listed(deposit);
   if (lease) facts.leaseType = listed(lease);
   return {
@@ -190,7 +199,10 @@ export function readZillow(doc: Document, url: string, kind: "home" | "building"
   let floorPlans: FloorPlan[] | undefined;
   let ok = false;
   if (nd) {
-    if (kind === "home") ok = readHome(nd, facts, warnings);
+    if (kind === "home") {
+      ok = readHome(nd, facts, warnings);
+      readHomeSqft(doc, facts);
+    }
     else {
       const plans = readBuilding(nd, facts, warnings);
       if (plans) {

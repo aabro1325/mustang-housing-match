@@ -7,14 +7,14 @@ const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const AMENITY_TEXT: Record<"yes" | "no" | "unknown", string> = { yes: "Listed", no: "No", unknown: "Not listed" };
 
-function Row({ label, cells }: { label: string; cells: { text: string; tone?: "muted" | "warn" | "ok"; sub?: string }[] }) {
+function Row({ label, cells }: { label: string; cells: { text: string; tone?: "muted" | "warn" | "ok"; sub?: string; href?: string }[] }) {
   return (
     <div class="cmp__row" role="row">
       <div class="cmp__rowlabel" role="rowheader">{label}</div>
       {cells.map((c, i) => (
         <div class={`cmp__cell ${c.tone ? `cmp__cell--${c.tone}` : ""}`} role="cell" key={i}>
-          <span>{c.text}</span>
-          {c.sub && <span class="cmp__sub">{c.sub}</span>}
+          {c.href ? <a href={c.href} target="_blank" rel="noreferrer">{c.text}</a> : <span>{c.text}</span>}
+          {c.sub && !c.href && <span class="cmp__sub">{c.sub}</span>}
         </div>
       ))}
     </div>
@@ -71,6 +71,10 @@ export function CompareTable({ columns, leaderId, prefs }: { columns: CompareCol
         }))} />
         <Row label="Room" cells={columns.map((c) => ({ text: c.room }))} />
         <Row label="Property beds / baths" cells={columns.map((c) => ({ text: c.bedsBaths }))} />
+        <Row label="Square feet" cells={columns.map((c) => ({ text: c.sqft, tone: c.sqft === "Not listed" ? "warn" : undefined }))} />
+        <Row label="Distance to Cal Poly" cells={columns.map((c) => ({ text: c.miles === null ? "Not available" : `${c.miles.toFixed(1)} miles`, tone: c.miles === null ? "warn" : undefined }))} />
+        <Row label="Fit score" cells={columns.map((c) => ({ text: `${c.result.score} of 100`, sub: c.band }))} />
+        <Row label="Score breakdown" cells={columns.map((c) => ({ text: c.scoreBreakdown }))} />
       </Block>
 
       <Block step="03" title="Amenities and unknowns">
@@ -81,6 +85,8 @@ export function CompareTable({ columns, leaderId, prefs }: { columns: CompareCol
         <Row label="Deposit" cells={columns.map((c) => ({ text: c.deposit, tone: c.deposit === "Not listed" ? "warn" : undefined }))} />
         <Row label="Application fee" cells={columns.map((c) => ({ text: c.applicationFee, tone: c.applicationFee === "Not listed" ? "warn" : undefined }))} />
         <Row label="Watch-outs" cells={columns.map((c) => ({ text: String(c.watchOuts), tone: c.watchOuts ? "warn" : "ok" }))} />
+        <Row label="Notes" cells={columns.map((c) => ({ text: c.notes, tone: c.notes === "None" ? "muted" : undefined }))} />
+        <Row label="Listing link" cells={columns.map((c) => ({ text: c.sourceUrl ? "Open listing" : "Not listed", href: c.sourceUrl ?? undefined, tone: c.sourceUrl ? undefined : "warn" }))} />
       </Block>
       <p class="fine">Unknowns are not assumed to be included or free. Move-in fees are excluded from monthly totals.</p>
     </div>

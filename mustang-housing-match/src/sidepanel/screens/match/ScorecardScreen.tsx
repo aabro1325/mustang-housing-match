@@ -1,5 +1,4 @@
-import { TRANSPORT_MODES, type Category, type Commute, type Listing, type ModeResult, type Preferences, type TransportMode } from "@/core/domain";
-import { COMMUTE_NOT_CONFIGURED } from "@/core/commute/messages";
+import { TRANSPORT_MODES, type Category, type Commute, type Listing, type ModeResult, type Preferences, type Priority, type TransportMode } from "@/core/domain";
 import { releaseScope, scoredCategories, type ReleaseScope } from "@/core/release";
 import { LEASE_LABEL, MODE_LABEL, type FitScoreResult } from "@/core/scoring";
 import { landlordQuestions } from "@/core/cost";
@@ -16,7 +15,7 @@ import { WalkIcon, BikeIcon, BusIcon, CarIcon } from "../../components/icons";
 import { SOURCE_LABEL, type CommuteState, type SaveState } from "../../state/match";
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const PRIORITY_TEXT = { low: "low priority", med: "medium priority", high: "high priority" } as const;
+const PRIORITY_TEXT: Record<Priority, string> = { 1: "rank 1", 2: "rank 2", 3: "rank 3", 4: "rank 4" };
 const CATEGORY_TEXT: Record<Category, string> = { cost: "Cost", commute: "Commute", lease: "Lease", amenities: "Amenities" };
 const MODE_ICON: Record<TransportMode, () => preact.JSX.Element> = { walk: WalkIcon, bike: BikeIcon, bus: BusIcon, car: CarIcon };
 
@@ -44,9 +43,7 @@ function categoryDetail(c: Category, r: FitScoreResult, prefs: Preferences, list
     case "commute": {
       if (!commute) return "Looking up the commute…";
       if (commute.kind === "address-not-found") return "Address could not be located.";
-      if (commute.kind === "transient-failure") {
-        return commute.message === COMMUTE_NOT_CONFIGURED ? "Add commute API keys in extension options." : "Commute lookup failed.";
-      }
+      if (commute.kind === "transient-failure") return "Commute lookup failed.";
       const m = commute.modes[prefs.transportMode];
       if (!m || m.kind !== "ok" || !Number.isFinite(m.minutes)) return `No ${MODE_LABEL[prefs.transportMode].toLowerCase()} route found.`;
       const miles = Number.isFinite(m.miles) ? `${m.miles.toFixed(1)} miles, ` : "";
@@ -86,10 +83,9 @@ function ModeTile({ mode, result, preferred }: { mode: TransportMode; result: Mo
   );
 }
 
-export function ScorecardScreen({ listing, result, prefs, commute, save, onSave, onEdit, onRetryCommute, onEditAddress, onAnother, onPreferences, onOpenOptions, readOnly, context, title, hideQuestions, scope = releaseScope() }: {
+export function ScorecardScreen({ listing, result, prefs, commute, save, onSave, onEdit, onRetryCommute, onEditAddress, onAnother, onPreferences, readOnly, context, title, hideQuestions, scope = releaseScope() }: {
   listing: Listing; result: FitScoreResult; prefs: Preferences; commute: CommuteState; save: SaveState;
-  onSave: () => void; onEdit: () => void; onRetryCommute: () => void; onEditAddress: () => void; onAnother: () => void; onPreferences: () => void;
-  onOpenOptions?: () => void;
+  onSave: () => void; onEdit: () => void; onRetryCommute: () => void; onEditAddress: () => void;   onAnother: () => void; onPreferences: () => void;
   /** Saved tab detail: no save, edit, or navigation actions; the surrounding screen owns those. */
   readOnly?: boolean; context?: string; title?: string;
   /** The Saved Listing detail shows its own editable question list above the Scorecard. */
@@ -108,7 +104,6 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
   const preferredMode = prefs.transportMode;
   const preferredResult = c?.kind === "ok" ? c.modes[preferredMode] : undefined;
   const preferredMiles = preferredResult?.kind === "ok" ? formatMiles(preferredResult.miles) : null;
-  const notConfigured = c?.kind === "transient-failure" && c.message === COMMUTE_NOT_CONFIGURED;
   const commutePending = !alpha && commute.status === "loading";
 
   return (
@@ -124,10 +119,9 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
         </Notice>
       )}
       {!alpha && c?.kind === "transient-failure" && (
-        <Notice tone="warn" title={notConfigured ? "Commute lookup isn't set up" : "Commute lookup failed"} role="alert">
+        <Notice tone="warn" title="Commute lookup failed" role="alert">
           {c.message}{" "}
-          {notConfigured && onOpenOptions && <Button variant="link" onClick={onOpenOptions}>Open options</Button>}
-          {!notConfigured && !readOnly && <Button variant="link" onClick={onRetryCommute}>Retry</Button>}
+          {!readOnly && <Button variant="link" onClick={onRetryCommute}>Retry</Button>}
         </Notice>
       )}
 
@@ -201,7 +195,7 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
             <div class="modes">
               {TRANSPORT_MODES.map((m) => <ModeTile key={m} mode={m} result={c.modes[m]} preferred={m === preferredMode} />)}
             </div>
-            <p class="fine" style="margin-top:12px">Distance is in miles, to Kennedy Library. Bus time is for a weekday 8 AM departure. Estimates, not live traffic.</p>
+            <p class="fine" style="margin-top:12px">Distance is in miles, to Kennedy Library. No API key is required. Bus time is an estimate. Other modes use a street route when OpenStreetMap answers, otherwise a distance estimate.</p>
             <p class="attrib">{c.attribution.map((a, i) => <span key={i}>{i > 0 ? " · " : ""}{a}</span>)}</p>
           </Card>
         ) : commute.status === "idle" ? (
@@ -239,7 +233,7 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
       {readOnly ? null : (<>
       {!alpha && save.status === "saved" && (
         <Notice tone="success" title={`Saved to ${save.listName}`} role="status">
-          {save.createdDefault ? "We made a list for you. Rename it or invite roommates from the Roommates tab." : "Your roommates can see it on the Saved tab."}
+          Saved on this device. Open it from the Saved tab whenever you want to come back to it.
         </Notice>
       )}
       {!alpha && save.status === "duplicate" && <Notice tone="info" role="status">This listing is already on your list. Open it from the Saved tab.</Notice>}

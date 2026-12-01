@@ -13,7 +13,7 @@ const AMENITY_TEXT: Record<AmenityId, string> = {
   parking: "Parking", laundry: "Laundry", utilitiesIncluded: "Utilities included", pets: "Pets allowed", furnished: "Furnished",
 };
 
-type NumberKey = "rent" | "bedrooms" | "bathrooms" | "deposit" | "applicationFee" | "parkingFee" | "otherMonthlyFees";
+type NumberKey = "rent" | "bedrooms" | "bathrooms" | "sqft" | "deposit" | "applicationFee" | "parkingFee" | "otherMonthlyFees";
 
 function numberFact(raw: string, original: Fact<number>): Fact<number> {
   const t = raw.trim();
@@ -116,6 +116,7 @@ export function ReviewScreen({ review, onEdit, onAmenity, onRentBasis, onPlan, o
           <div class="factgrid">
             <FactField id="f-beds" label="Bedrooms" fact={f.bedrooms} onChange={num("bedrooms")} inputMode="numeric" placeholder="3" />
             <FactField id="f-baths" label="Bathrooms" fact={f.bathrooms} onChange={num("bathrooms")} placeholder="2" />
+            <FactField id="f-sqft" label="Square feet" fact={f.sqft} onChange={num("sqft")} inputMode="numeric" placeholder="1180" />
           </div>
           <div class={`field ${f.leaseType.value === null ? "field--unlisted" : ""}`}>
             <label class="fact__label" for="f-lease"><span>Lease length</span><ProvenanceTag provenance={f.leaseType.provenance} /></label>

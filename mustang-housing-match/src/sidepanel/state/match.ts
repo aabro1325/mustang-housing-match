@@ -50,6 +50,8 @@ export interface MatchState {
   loaded: boolean;
   prefs: Preferences;
   onboarded: boolean;
+  /** Short note for someone who already finished setup. Not the startup flow. */
+  welcomeBack: boolean;
   screen: Screen;
   page: PageState;
   capture: { status: "idle" } | { status: "capturing" } | { status: "error"; message: string };
@@ -66,6 +68,7 @@ export const initialMatchState: MatchState = {
   loaded: false,
   prefs: DEFAULT_PREFERENCES,
   onboarded: false,
+  welcomeBack: false,
   screen: "welcome",
   page: { status: "unknown" },
   capture: { status: "idle" },
@@ -81,6 +84,14 @@ export const initialMatchState: MatchState = {
 export const SOURCE_LABEL: Record<SourceId, string> = {
   zillow: "Zillow", craigslist: "Craigslist", apartments: "Apartments.com", redfin: "Redfin", text: "Text listing", manual: "Manual listing",
 };
+
+async function readStored<T>(store: { get<T>(key: string): Promise<T | undefined> }, key: string): Promise<T | undefined> {
+  try {
+    return await store.get<T>(key);
+  } catch {
+    return undefined;
+  }
+}
 
 export const UNSUPPORTED_TEXT =
   "This page isn't a supported listing. Supported: Zillow, Craigslist, Apartments.com, and Redfin. You can add this listing manually or paste the post text.";
@@ -107,16 +118,25 @@ export class MatchController {
   }
 
   async init(): Promise<void> {
-    const [prefs, onboarded] = await Promise.all([
-      this.services.sync.get<Preferences>(KEYS.preferences),
-      this.services.sync.get<boolean>(KEYS.onboarded),
+    const [localPrefs, localOnboarded, syncPrefs, syncOnboarded] = await Promise.all([
+      readStored<Preferences>(this.services.local, KEYS.preferences),
+      readStored<boolean>(this.services.local, KEYS.onboarded),
+      readStored<Preferences>(this.services.sync, KEYS.preferences),
+      readStored<boolean>(this.services.sync, KEYS.onboarded),
     ]);
-    const hasPrefs = !!prefs;
+    const stored = localPrefs ?? syncPrefs ?? null;
+    const onboarded = localOnboarded === true || syncOnboarded === true || !!stored;
+    const prefs = mergePreferences(stored);
+    if (onboarded && localOnboarded !== true) {
+      await this.services.local.set(KEYS.onboarded, true);
+      if (stored) await this.services.local.set(KEYS.preferences, prefs);
+    }
     this.patch({
       loaded: true,
-      prefs: mergePreferences(prefs),
-      onboarded: !!onboarded || hasPrefs,
-      screen: !!onboarded || hasPrefs ? "analyze" : "welcome",
+      prefs,
+      onboarded,
+      welcomeBack: onboarded,
+      screen: onboarded ? "analyze" : "welcome",
     });
     await this.refreshPage();
     this.stopTabs = this.services.tabs.onChange(() => { void this.refreshPage(); });
@@ -131,14 +151,37 @@ export class MatchController {
   }
 
   async skipWelcome() {
-    await this.services.sync.set(KEYS.onboarded, true);
+    await this.persistOnboarding();
     this.patch({ onboarded: true, screen: "analyze" });
   }
 
+  /** Leave the startup screen. The next time the panel opens, it lands on the main view. */
+  async beginSetup() {
+    await this.persistOnboarding();
+    this.patch({ onboarded: true, screen: "preferences" });
+  }
+
+  dismissWelcome() {
+    this.patch({ welcomeBack: false });
+  }
+
   async savePreferences(prefs: Preferences) {
-    await Promise.all([this.services.sync.set(KEYS.preferences, prefs), this.services.sync.set(KEYS.onboarded, true)]);
-    this.patch({ prefs, onboarded: true, screen: this.state.listing ? "scorecard" : "analyze" });
+    const next = mergePreferences(prefs);
+    await this.persistOnboarding(next);
+    this.patch({ prefs: next, onboarded: true, screen: this.state.listing ? "scorecard" : "analyze" });
     this.recompute();
+  }
+
+  /** chrome.storage.local is the record. Sync is a best-effort copy: it throws when Chrome Sync is off. */
+  private async persistOnboarding(prefs?: Preferences) {
+    if (prefs) await this.services.local.set(KEYS.preferences, prefs);
+    await this.services.local.set(KEYS.onboarded, true);
+    try {
+      if (prefs) await this.services.sync.set(KEYS.preferences, prefs);
+      await this.services.sync.set(KEYS.onboarded, true);
+    } catch {
+      // A signed-out or managed Chrome profile cannot use storage.sync. The local copy is enough.
+    }
   }
 
   /** Preference edits recompute the Scorecard immediately from the stored Commute; nothing is fetched. */
@@ -339,7 +382,7 @@ export class MatchController {
         listId = created.list.id;
         listName = created.list.name;
         createdDefault = true;
-        // Keep the Owner's invite token where the Roommates tab looks for it (same key as SharingController).
+        // The local list still records an invite token so older saved data keeps its shape.
         const tokens = (await this.services.local.get<Record<string, string>>("mhm.inviteTokens")) ?? {};
         tokens[listId] = created.inviteToken;
         await this.services.local.set("mhm.inviteTokens", tokens);

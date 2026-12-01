@@ -9,17 +9,17 @@ describe("categoryMaxima", () => {
   it("normalises 3/2/1 weights to 100 with largest-remainder rounding", () => {
     // 33.33 / 33.33 / 22.22 / 11.11 → floors 33/33/22/11 = 99; the one leftover point goes to the largest
     // remainder, and the cost/commute tie breaks in category order.
-    expect(categoryMaxima({ cost: "high", commute: "high", lease: "med", amenities: "low" })).toEqual({ cost: 34, commute: 33, lease: 22, amenities: 11 });
+    expect(categoryMaxima({ cost: 1, commute: 2, lease: 3, amenities: 4 })).toEqual({ cost: 40, commute: 30, lease: 20, amenities: 10 });
   });
   it("always sums to 100", () => {
-    const levels = ["low", "med", "high"] as const;
+    const levels = [1, 2, 3, 4] as const;
     for (const c of levels) for (const m of levels) for (const l of levels) for (const a of levels) {
       const r = categoryMaxima({ cost: c, commute: m, lease: l, amenities: a });
       expect(r.cost + r.commute + r.lease + r.amenities).toBe(100);
     }
   });
   it("splits equal priorities evenly", () => {
-    expect(categoryMaxima({ cost: "med", commute: "med", lease: "med", amenities: "med" })).toEqual({ cost: 25, commute: 25, lease: 25, amenities: 25 });
+    expect(categoryMaxima({ cost: 2, commute: 2, lease: 2, amenities: 2 })).toEqual({ cost: 25, commute: 25, lease: 25, amenities: 25 });
   });
 });
 
@@ -97,17 +97,17 @@ describe("fitScore", () => {
   });
 
   it("reproduces the golden scores for the Figma demo listings under Maya's preferences", () => {
-    // The Figma shows 84 / 91 / 68; those numbers are illustrative. The rubric (issue #11) yields these:
-    expect(fitScore(FOOTHILL.facts, FOOTHILL_COMMUTE, MAYA).score).toBe(81);
+    // Rank 1–4 weights (4/3/2/1). The old low/med/high rubric scored these 81 / 100 / 78.
+    expect(fitScore(FOOTHILL.facts, FOOTHILL_COMMUTE, MAYA).score).toBe(82);
     expect(fitScore(HATHWAY.facts, HATHWAY_COMMUTE, MAYA).score).toBe(100);
-    expect(fitScore(CHORRO.facts, CHORRO_COMMUTE, MAYA).score).toBe(78);
+    expect(fitScore(CHORRO.facts, CHORRO_COMMUTE, MAYA).score).toBe(80);
   });
 
   it("explains Foothill: under budget, short bike ride, 12-month lease watch-out", () => {
     const r = fitScore(FOOTHILL.facts, FOOTHILL_COMMUTE, MAYA);
     expect(r.estimatedMonthlyTotal).toBe(1393.33);
-    expect(r.categories.cost).toMatchObject({ points: 34, max: 34, fraction: 1 });
-    expect(r.categories.commute).toMatchObject({ points: 33, max: 33, fraction: 1 });
+    expect(r.categories.cost).toMatchObject({ points: 40, max: 40, fraction: 1 });
+    expect(r.categories.commute).toMatchObject({ points: 30, max: 30, fraction: 1 });
     expect(r.categories.lease.fraction).toBe(0.2);
     expect(r.benefits.map((b) => b.text)).toEqual([
       "Estimated monthly total is $57 under your $1,450 budget",
@@ -161,10 +161,10 @@ describe("fitScore", () => {
   });
 
   it("re-normalizes without Commute in alpha so a missing commute does not lower the score", () => {
-    expect(categoryMaxima(MAYA.priorities, "alpha")).toEqual({ cost: 50, commute: 0, lease: 33, amenities: 17 });
-    const levels = ["low", "med", "high"] as const;
+    expect(categoryMaxima(MAYA.priorities, "alpha")).toEqual({ cost: 57, commute: 0, lease: 29, amenities: 14 });
+    const levels = [1, 2, 3, 4] as const;
     for (const c of levels) for (const l of levels) for (const a of levels) {
-      const r = categoryMaxima({ cost: c, commute: "high", lease: l, amenities: a }, "alpha");
+      const r = categoryMaxima({ cost: c, commute: 2, lease: l, amenities: a }, "alpha");
       expect(r.commute).toBe(0);
       expect(r.cost + r.lease + r.amenities).toBe(100);
     }
@@ -172,7 +172,7 @@ describe("fitScore", () => {
     const withCommute = fitScore(FOOTHILL.facts, FOOTHILL_COMMUTE, MAYA, "alpha");
     const missing = fitScore(FOOTHILL.facts, { kind: "address-not-found", referencePointVersion: 1 }, MAYA, "alpha");
     expect(withCommute.score).toBe(missing.score);
-    expect(withCommute.score).toBe(71);
+    expect(withCommute.score).toBe(74);
     expect(missing.categories.commute).toMatchObject({ points: 0, max: 0 });
     expect(missing.benefits.map((b) => b.category)).not.toContain("commute");
     expect(missing.watchOuts.map((w) => w.category)).not.toContain("commute-failure");

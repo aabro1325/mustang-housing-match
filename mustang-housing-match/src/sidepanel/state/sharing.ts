@@ -1,4 +1,4 @@
-// Shared List state for the Saved and Roommates tabs. One controller owns the provider calls and the realtime
+// Saved-listing state. One controller owns the provider calls and the realtime
 // subscription; screens stay declarative. Per-Member Fit Scores live on each Saved Listing (fitScores) so Build 7's
 // Group Fit reads them straight from state.
 import type { Preferences, SavedListing, Status } from "@/core/domain";
@@ -183,7 +183,7 @@ export class SharingController {
     const n = name.trim();
     const d = displayName.trim();
     if (!n || !d) {
-      this.patch({ notice: { tone: "danger", text: "Give the list a name and tell your roommates who you are." } });
+      this.patch({ notice: { tone: "danger", text: "Give the list a name and add your name." } });
       return;
     }
     this.patch({ status: { kind: "loading" }, notice: null });
@@ -192,7 +192,7 @@ export class SharingController {
       await this.rememberToken(list.id, inviteToken);
       await this.services.local.set(KEYS.currentListId, list.id);
       await this.refresh();
-      this.patch({ notice: { tone: "success", text: `Created ${list.name}. Copy the invitation link to bring your roommates in.` } });
+      this.patch({ notice: { tone: "success", text: `Created ${list.name}.` } });
     } catch (e) {
       this.patch({ status: { kind: "error", message: message(e) } });
     }
@@ -202,11 +202,11 @@ export class SharingController {
     const invite = parseInvite(input);
     const d = displayName.trim();
     if (!invite) {
-      this.patch({ notice: { tone: "danger", text: "That doesn't look like an invitation link. Paste the whole link or the code your roommate sent." } });
+      this.patch({ notice: { tone: "danger", text: "That doesn't look like an invitation link. Paste the whole link or the code." } });
       return;
     }
     if (!d) {
-      this.patch({ notice: { tone: "danger", text: "Add your name so your roommates know who joined." } });
+      this.patch({ notice: { tone: "danger", text: "Add your name so notes show who wrote them." } });
       return;
     }
     this.patch({ status: { kind: "loading" }, notice: null });

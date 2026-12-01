@@ -3,12 +3,13 @@ import { costBreakdown, estimatedMonthlyTotal, unitRent, type CostBreakdown } fr
 import { CATEGORIES, type AmenityId, type Category, type Commute, type ListingFacts, type Preferences, type Priority, type TransportMode } from "./domain";
 import { scoredCategories, type ReleaseScope } from "./release";
 
-export const PRIORITY_WEIGHT: Record<Priority, number> = { high: 3, med: 2, low: 1 };
+/** Rank 1 is worth the most. The four ranks are 4, 3, 2, and 1. */
+export const PRIORITY_WEIGHT: Record<Priority, number> = { 1: 4, 2: 3, 3: 2, 4: 1 };
 
 /** 100 × weight / sum, with largest-remainder rounding so the scored maxima sum to exactly 100 (ties go in category order). Alpha omits Commute and re-normalizes Cost, Lease, and Amenities. */
 export function categoryMaxima(priorities: Record<Category, Priority>, scope: ReleaseScope = "full"): Record<Category, number> {
   const active = scoredCategories(scope);
-  const weights = active.map((c) => PRIORITY_WEIGHT[priorities[c]] ?? PRIORITY_WEIGHT.med);
+  const weights = active.map((c) => PRIORITY_WEIGHT[priorities[c]] ?? PRIORITY_WEIGHT[2]);
   const sum = weights.reduce((a, b) => a + b, 0) || active.length;
   const raw = weights.map((w) => (100 * w) / sum);
   const floors = raw.map(Math.floor);

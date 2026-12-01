@@ -181,29 +181,19 @@ finish() {
 
 # ──────────────────────────────────────────────────────────────────────────
 # STAGES: author this section. One stage() per step the human takes.
-# Provisioning wizard for Mustang Housing Match (issue #14): the two free commute keys, the AWS backend via
-# Amplify sandbox, the invitation landing page, and a live build. Re-runnable; Enter keeps saved values.
+# Provisioning wizard for Mustang Housing Match: commute needs no API key. The AWS backend, the invitation
+# landing page, and a live build are optional. Re-runnable; Enter keeps saved values.
 
-TOTAL_STAGES=7
-banner "Mustang Housing Match: provision keys and backend"
+TOTAL_STAGES=6
+banner "Mustang Housing Match: provision the backend"
 
-stage "openrouteservice key (geocoding, walk, bike, drive)"
-say "Free Standard plan, no card. One account per person."
-open_url "https://account.heigit.org/signup"
-step "Sign up (or sign in), then open the Dashboard."
-step "Under API keys / Tokens, create a token for this project and copy it."
-note "Quota: 2,000 directions and 1,000 geocodes per day, per key. The key ships in the extension bundle by design."
-ask_secret VITE_ORS_API_KEY "Paste the openrouteservice key:"
-write_env VITE_ORS_API_KEY "$VITE_ORS_API_KEY"
-
-stage "Transitland Routing API key (bus times)"
-say "Beta plan, free, 1,000 routing queries per month."
-open_url "https://www.transit.land/documentation/routing-api/"
-step "Follow the sign-up link: create an Interline account and choose the plan 'Transitland Routing API - Beta'."
-step "Open your Interline account page and copy the API key."
-ask_secret VITE_TRANSITLAND_API_KEY "Paste the Transitland API key:"
-write_env VITE_TRANSITLAND_API_KEY "$VITE_TRANSITLAND_API_KEY"
-write_env VITE_COMMUTE_PROVIDER "live"
+stage "Commute (no API key)"
+say "Students do not paste a routing key. Known streets use a distance estimate on the device."
+say "Other addresses use OpenStreetMap geocoding and routing when the network answers, then the same estimate if it does not."
+note "Bus time is an estimate. Leave the old key variables empty. The store package refuses a non-empty key."
+write_env VITE_COMMUTE_PROVIDER "keyless"
+write_env VITE_ORS_API_KEY ""
+write_env VITE_TRANSITLAND_API_KEY ""
 
 stage "AWS account and Amplify deploy profile"
 say "The backend deploys from this laptop with your own AWS account."
@@ -221,7 +211,7 @@ write_env AMPLIFY_SANDBOX_IDENTIFIER "pilot"
 
 stage "Deploy the Shared List backend (Amplify sandbox 'pilot')"
 say "This creates AppSync, DynamoDB, a Cognito identity pool and IAM roles in your account. Cost at pilot scale rounds to zero."
-warn "Never run 'npx ampx sandbox delete --identifier pilot' while roommates are using the pilot."
+warn "Never run 'npx ampx sandbox delete --identifier pilot' while a pilot is using that backend."
 if confirm "Run  npx ampx sandbox --identifier pilot --once --outputs-out-dir ./config  now?"; then
   mkdir -p config
   AWS_PROFILE="$AWS_PROFILE" AWS_REGION="$AWS_REGION" npx ampx sandbox --identifier pilot --once --outputs-out-dir ./config

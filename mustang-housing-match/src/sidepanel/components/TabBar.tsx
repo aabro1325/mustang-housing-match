@@ -1,12 +1,11 @@
 import type { ReleaseScope } from "@/core/release";
 
-export type TabId = "match" | "saved" | "compare" | "roommates";
+export type TabId = "match" | "saved" | "compare";
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: "match", label: "Match", icon: "M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" },
   { id: "saved", label: "Saved", icon: "M6 3h12v18l-6-4-6 4z" },
   { id: "compare", label: "Compare", icon: "M4 4h6v16H4zM14 4h6v16h-6z" },
-  { id: "roommates", label: "Roommates", icon: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M12 20a6 6 0 0 1 10 0" },
 ];
 
 /** Alpha keeps a single Match flow, so the tab bar is not shown. */

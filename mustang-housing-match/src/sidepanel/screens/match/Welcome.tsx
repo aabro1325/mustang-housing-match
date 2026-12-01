@@ -11,7 +11,7 @@ export function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () =
         <h1>Less housing chaos. More “this is the one.”</h1>
         <p>{alpha
           ? "Find an off-campus place that fits your budget, your lease, and the amenities you want."
-          : "Find an off-campus place that fits your budget, your routine, and your roommates."}</p>
+          : "Find an off-campus place that fits your budget, your commute, and the amenities you want."}</p>
       </div>
       <Card>
         <div class="feature">
@@ -35,10 +35,10 @@ export function Welcome({ onStart, onSkip }: { onStart: () => void; onSkip: () =
         <div class="feature">
           <span class="feature__icon"><PeopleIcon /></span>
           <div>
-            <div class="feature__title">{alpha ? "Check what we captured" : "Choose together"}</div>
+            <div class="feature__title">{alpha ? "Check what we captured" : "Compare and keep a copy"}</div>
             <div class="feature__body">{alpha
               ? "We read the listing, label anything not listed, and you can correct it before the score."
-              : "Save finds to a shared list and compare a shortlist with your roommates."}</div>
+              : "Save finds, compare a shortlist, and download the comparison."}</div>
           </div>
         </div>
       </Card>

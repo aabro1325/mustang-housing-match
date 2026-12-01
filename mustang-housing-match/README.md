@@ -1,7 +1,7 @@
 # Mustang Housing Match
 
 A Chrome side-panel extension (Manifest V3) that helps Cal Poly students evaluate off-campus rental listings against
-their own priorities and decide together with roommates. Independent student project (IME 4403); not affiliated with
+their own priorities. Independent student project (IME 4403); not affiliated with
 Cal Poly or any listing site.
 
 What it does, in one pass:
@@ -12,12 +12,11 @@ What it does, in one pass:
 3. **Score** it 0–100 against your preferences (budget, how you get to campus, max commute, lease type, room, amenities,
    and how much each matters), with a cost breakdown, Cal Poly commute times for walk, bike, bus and car, benefits,
    watch-outs and questions to ask the landlord.
-4. **Share** a list with roommates by invitation link; everyone sees the same saved listings, statuses, tour dates,
-   notes and questions, plus a Group Fit across everyone's scores. Compare finalists side by side.
+4. **Compare** finalists side by side and download the comparison as a PDF. Notes stay on this device.
 
 ## Launch build
 
-`npm run package:store` writes `release/mustang-housing-match-1.0.0.zip` and checks that commute API keys were not compiled in. Load `dist/` unpacked, or unzip the release. Open the extension options and paste an openrouteservice key and a Transitland key before expecting live commute times. Without them, the scorecard explains that commute lookup is not set up.
+`npm run package:store` writes `release/mustang-housing-match-1.1.0.zip` and checks that commute API keys were not compiled in. Load `dist/` unpacked, or unzip the release. Commute works without an API key: known streets use a distance estimate, and other addresses use OpenStreetMap when it is reachable.
 
 The alpha preview (`npm run build:alpha`, or the `extension-alpha/` folder at the repo root) still hides commute, cost, and sharing.
 
@@ -26,7 +25,7 @@ The alpha preview (`npm run build:alpha`, or the `extension-alpha/` folder at th
 1. Get the `dist/` folder from your group's developer (or build it below).
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, choose `dist/`.
 3. Click the extension's toolbar icon; the side panel opens. Set your preferences, then open any listing.
-4. To join your roommates' list: Roommates tab → **Join with a link** → paste the invitation link you were sent.
+4. Saved listings, notes, and the comparison stay on this device. Download the comparison from the Compare tab.
 
 Chrome 116 or newer. Preferences stay in your Chrome profile; the shared list lives in the group's backend.
 

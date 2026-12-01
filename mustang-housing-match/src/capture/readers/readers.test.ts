@@ -40,6 +40,7 @@ describe("Zillow home-detail page", () => {
     expect(f.applicationFee.value).toBe(35);
     expect(f.parkingFee.value).toBe(40);
     expect(f.otherMonthlyFees.value).toBe(15);
+    expect(f.sqft.value).toBe(1180);
     expect(f.amenities.parking.value).toBe(true);
     expect(f.amenities.laundry.value).toBe(true);
     expect(f.amenities.pets.value).toBe(false);
@@ -172,6 +173,8 @@ describe("Apartments.com property page", () => {
     expect(r.floorPlans![0]!.name).toBe("Townhome A · 3 bd / 3 ba · $3,850");
     expect(r.floorPlans![0]!.facts.deposit?.value).toBe(1500);
     expect(r.floorPlans![1]!.facts.bathrooms?.value).toBe(2.5);
+    expect(r.floorPlans![0]!.facts.sqft?.value).toBe(1312);
+    expect(r.floorPlans!.map((p) => p.name)).toEqual(["Townhome A · 3 bd / 3 ba · $3,850", "Townhome B · 3 bd / 2.5 ba · $3,650"]);
     expect(r.warnings).toEqual([]);
   });
   it("uses JSON-LD when the DOM summary is missing", () => {

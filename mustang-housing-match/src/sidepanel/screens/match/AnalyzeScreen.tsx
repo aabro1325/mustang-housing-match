@@ -8,7 +8,7 @@ import { LoadingStatus } from "../../components/LoadingStatus";
 import { CheckIcon } from "../../components/icons";
 import { SOURCE_LABEL, UNSUPPORTED_TEXT, type MatchState } from "../../state/match";
 
-export function AnalyzeScreen({ state, onAnalyze, onAnalyzeText, onManual, onTextInput, onPreferences, hasScorecard, onBackToScorecard }: {
+export function AnalyzeScreen({ state, onAnalyze, onAnalyzeText, onManual, onTextInput, onPreferences, hasScorecard, onBackToScorecard, welcomeBack, onDismissWelcome }: {
   state: MatchState;
   onAnalyze: () => void;
   onAnalyzeText: () => void;
@@ -17,6 +17,8 @@ export function AnalyzeScreen({ state, onAnalyze, onAnalyzeText, onManual, onTex
   onPreferences: () => void;
   hasScorecard: boolean;
   onBackToScorecard: () => void;
+  welcomeBack?: boolean;
+  onDismissWelcome?: () => void;
 }) {
   const { page, capture } = state;
   const busy = capture.status === "capturing";
@@ -24,6 +26,12 @@ export function AnalyzeScreen({ state, onAnalyze, onAnalyzeText, onManual, onTex
   return (
     <div class="stack">
       <Header context="Analyze a listing" title={page.status === "supported" ? "Ready when you are" : "Find a listing to analyze"} lede={page.status === "supported" ? (alpha ? "We read the listing on this page and score how it fits your preferences." : "We read the listing on this page and show you how it fits before you save anything.") : undefined} />
+
+      {welcomeBack && (
+        <Notice tone="info" title="Welcome back">
+          Your preferences are saved, so this opens on the main view. <Button variant="link" onClick={onDismissWelcome}>Dismiss</Button>
+        </Notice>
+      )}
 
       {page.status === "unknown" && <LoadingStatus title="Checking this page" detail="Seeing whether this tab is a listing we can read." />}
 

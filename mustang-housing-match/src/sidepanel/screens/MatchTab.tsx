@@ -20,7 +20,7 @@ export function MatchTab({ services, controller }: { services: Services; control
 
   switch (s.screen) {
     case "welcome":
-      return <Welcome onStart={() => ctl.go("preferences")} onSkip={() => void ctl.skipWelcome()} />;
+      return <Welcome onStart={() => void ctl.beginSetup()} onSkip={() => void ctl.skipWelcome()} />;
     case "preferences":
       return (
         <PreferencesScreen
@@ -42,6 +42,8 @@ export function MatchTab({ services, controller }: { services: Services; control
           onPreferences={() => ctl.go("preferences")}
           hasScorecard={!!s.scorecard}
           onBackToScorecard={() => ctl.go("scorecard")}
+          welcomeBack={s.welcomeBack}
+          onDismissWelcome={() => ctl.dismissWelcome()}
         />
       );
     case "review":
@@ -76,10 +78,6 @@ export function MatchTab({ services, controller }: { services: Services; control
           onEditAddress={() => ctl.editDetails()}
           onAnother={() => ctl.analyzeAnother()}
           onPreferences={() => ctl.go("preferences")}
-          onOpenOptions={() => {
-            const open = globalThis.chrome?.runtime?.openOptionsPage;
-            if (open) void open();
-          }}
         />
       );
   }

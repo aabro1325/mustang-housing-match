@@ -7,7 +7,7 @@ const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8"));
 const errors = [];
 
 if (manifest.manifest_version !== 3) errors.push("manifest_version must be 3");
-if (manifest.version !== "1.0.0") errors.push(`version is ${manifest.version}, expected 1.0.0`);
+if (manifest.version !== "1.1.0") errors.push(`version is ${manifest.version}, expected 1.1.0`);
 if (manifest.version_name) errors.push("store manifest should not set version_name");
 const hosts = manifest.host_permissions ?? [];
 for (const banned of ["http://localhost/*", "http://127.0.0.1/*", "https://*/*", "<all_urls>"]) {

@@ -1,10 +1,7 @@
-import type { Commute, GeoPoint, ModeResult, TransportMode } from "../../core/domain";
+import type { Commute, GeoPoint } from "../../core/domain";
 import { CAMPUS_REFERENCE_POINT, REFERENCE_POINT_VERSION } from "../../core/commute/referencePoint";
-import { haversineMiles, nextWeekdayDeparture, type CommuteProvider } from "../../core/commute/provider";
-
-const ROAD_FACTOR = 1.3;
-const SPEEDS_MPH: Record<Exclude<TransportMode, "bus">, number> = { walk: 3, bike: 10, car: 25 };
-const CAR_PARKING_MINUTES = 3;
+import type { CommuteProvider } from "../../core/commute/provider";
+import { estimateCommute } from "./estimate";
 
 /** Real San Luis Obispo street addresses with approximate coordinates; "1 nowhere lane" deliberately fails. */
 const GEOCODES: Record<string, GeoPoint> = {
@@ -21,6 +18,8 @@ const GEOCODES: Record<string, GeoPoint> = {
   "3100 broad st": { lat: 35.2607, lon: -120.6530 },
   "1 mustang way": { lat: 35.3086, lon: -120.6610 },
   "610 california blvd": { lat: 35.2865, lon: -120.6610 },
+  "791 orcutt rd": { lat: 35.2672, lon: -120.6435 },
+  "123 mustang way": { lat: 35.2910, lon: -120.6624 },
 };
 
 /** Lowercase, strip punctuation, keep only the house number and street (drop city, state, zip after the first comma). */
@@ -29,28 +28,15 @@ export function normalizeFixtureAddress(address: string): string {
   return street.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
 }
 
-function mode(miles: number, mph: number, extraMinutes = 0): ModeResult {
-  return { kind: "ok", minutes: Math.round((miles / mph) * 60) + extraMinutes, miles: Math.round(miles * 100) / 100 };
-}
-
 export function fixtureCommuteProvider(referencePoint: GeoPoint = CAMPUS_REFERENCE_POINT): CommuteProvider {
   return {
     id: "fixture",
     async lookup(address, { now }): Promise<Commute> {
       const origin = GEOCODES[normalizeFixtureAddress(address)];
       if (!origin) return { kind: "address-not-found", referencePointVersion: REFERENCE_POINT_VERSION };
-      const miles = haversineMiles(origin, referencePoint) * ROAD_FACTOR;
-      const car = mode(miles, SPEEDS_MPH.car, CAR_PARKING_MINUTES);
-      const bus: ModeResult = car.kind === "ok" ? { kind: "ok", minutes: car.minutes * 2 + 10, miles: car.miles } : { kind: "not-available" };
-      return {
-        kind: "ok",
-        origin,
-        modes: { walk: mode(miles, SPEEDS_MPH.walk), bike: mode(miles, SPEEDS_MPH.bike), car, bus },
-        transitDeparture: nextWeekdayDeparture(now),
-        attribution: ["Fixture data (no live lookup)"],
-        providerId: "fixture",
-        referencePointVersion: REFERENCE_POINT_VERSION,
-      };
+      return estimateCommute(origin, now, ["Fixture data (no live lookup)"], "fixture", referencePoint);
     },
   };
 }
+
+export { GEOCODES as KNOWN_SLO_GEOCODES };

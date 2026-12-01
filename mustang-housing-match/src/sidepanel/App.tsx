@@ -4,7 +4,6 @@ import { TabBar, visibleTabs, type TabId } from "./components/TabBar";
 import { MatchTab } from "./screens/MatchTab";
 import { SavedTab } from "./screens/SavedTab";
 import { CompareTab } from "./screens/CompareTab";
-import { RoommatesTab } from "./screens/RoommatesTab";
 import { PanelErrorBoundary } from "./components/ErrorBoundary";
 import { createServices, type Services } from "./services";
 import { MatchController } from "./state/match";
@@ -46,9 +45,8 @@ export function App({ services: injected }: { services?: Services } = {}) {
         ) : (
           <>
             {tab === "match" && <MatchTab services={services} controller={controllers.match} />}
-            {tabs.some((t) => t.id === "saved") && tab === "saved" && <SavedTab controller={controllers.sharing} onGoMatch={() => setTab("match")} onGoRoommates={() => setTab("roommates")} />}
+            {tabs.some((t) => t.id === "saved") && tab === "saved" && <SavedTab controller={controllers.sharing} onGoMatch={() => setTab("match")} />}
             {tabs.some((t) => t.id === "compare") && tab === "compare" && <CompareTab controller={controllers.sharing} onNavigate={setTab} />}
-            {tabs.some((t) => t.id === "roommates") && tab === "roommates" && <RoommatesTab controller={controllers.sharing} onGoMatch={() => setTab("match")} onGoCompare={() => setTab("compare")} />}
           </>
         )}
       </main>
