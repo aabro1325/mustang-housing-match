@@ -7,7 +7,9 @@ import {
 import { releaseScope, type ReleaseScope } from "@/core/release";
 import { fitScore, type FitScoreResult } from "@/core/scoring";
 import { landlordQuestions } from "@/core/cost";
-import { listingIdentity } from "@/core/address";
+import { classifyDuplicate, listingIdentity } from "@/core/address";
+import { mergeFacts } from "@/core/saved/mergeFacts";
+import type { SavedListing } from "@/core/domain";
 import { detectSource, isTextListingPage, type DetectedSource } from "@/core/supportedPage";
 import { parseTextListing } from "@/core/textListing";
 import { SharingError } from "@/core/sharing/provider";
@@ -44,6 +46,7 @@ export type SaveState =
   | { status: "saving" }
   | { status: "saved"; listName: string; createdDefault: boolean }
   | { status: "duplicate" }
+  | { status: "conflict"; confident: boolean; reason: string; existingId: string; existingTitle: string; listId: string }
   | { status: "error"; message: string };
 
 export interface MatchState {
@@ -389,6 +392,11 @@ export class MatchController {
       }
       await this.services.local.set(KEYS.currentListId, listId);
       const questions = landlordQuestions(listing.facts, scorecard.breakdown);
+      const conflict = await this.findConflict(listing);
+      if (conflict) {
+        this.patch({ save: conflict });
+        return;
+      }
       const saved = await sharing.addSavedListing(listId, listing, commute.status === "done" ? commute.value : null, questions);
       await sharing.setFitScore(listId, saved.id, scorecard.score);
       this.patch({ save: { status: "saved", listName, createdDefault } });
@@ -396,6 +404,51 @@ export class MatchController {
       if (e instanceof SharingError && e.code === "duplicate") this.patch({ save: { status: "duplicate" } });
       else this.patch({ save: { status: "error", message: e instanceof Error ? e.message : "Could not save" } });
     }
+  }
+
+  private async findConflict(listing: Listing): Promise<Extract<SaveState, { status: "conflict" }> | null> {
+    const lists = await this.services.sharing.myLists();
+    let possible: Extract<SaveState, { status: "conflict" }> | null = null;
+    for (const list of lists) {
+      const rows = await this.services.sharing.listSavedListings(list.id);
+      for (const row of rows) {
+        const verdict = classifyDuplicate(row.listing, listing);
+        if (verdict.kind === "different") continue;
+        const hit = { status: "conflict" as const, confident: verdict.kind === "same", reason: verdict.reason, existingId: row.id, existingTitle: row.listing.title, listId: list.id };
+        if (verdict.kind === "same") return hit;
+        possible = possible ?? hit;
+      }
+    }
+    return possible;
+  }
+
+  async updateExisting(): Promise<void> {
+    const { listing, save, commute, scorecard } = this.state;
+    if (!listing || save.status !== "conflict" || !scorecard) return;
+    const rows = await this.services.sharing.listSavedListings(save.listId);
+    const existing = rows.find((row) => row.id === save.existingId);
+    if (!existing) {
+      this.patch({ save: { status: "error", message: "That saved listing is no longer there." } });
+      return;
+    }
+    const facts = mergeFacts(existing.listing.facts, listing.facts);
+    await this.services.sharing.updateSavedListing(save.listId, existing.id, {
+      facts,
+      commute: commute.status === "done" ? commute.value : existing.commute,
+    });
+    await this.services.sharing.setFitScore(save.listId, existing.id, scorecard.score);
+    this.patch({ save: { status: "saved", listName: "Saved", createdDefault: false } });
+  }
+
+  async saveSeparately(): Promise<void> {
+    const { listing, save, scorecard, commute } = this.state;
+    if (!listing || save.status !== "conflict" || save.confident || !scorecard) return;
+    const listId = save.listId;
+    const questions = landlordQuestions(listing.facts, scorecard.breakdown);
+    const separate: Listing = { ...listing, id: `${listing.id}#separate` };
+    const saved = await this.services.sharing.addSavedListing(listId, separate, commute.status === "done" ? commute.value : null, questions, { force: true });
+    await this.services.sharing.setFitScore(listId, saved.id, scorecard.score);
+    this.patch({ save: { status: "saved", listName: "Saved", createdDefault: false } });
   }
 
   /** Back to the Analyze screen, keeping the last Scorecard reachable. */

@@ -39,10 +39,10 @@ describe("orsTransitlandProvider", () => {
     if (r.kind !== "ok") return;
     expect(r.providerId).toBe("ors-transitland");
     expect(r.origin).toEqual({ lat: 35.2962, lon: -120.6698 });
-    expect(r.modes.walk).toEqual({ kind: "ok", minutes: 15, miles: 0.75 });
-    expect(r.modes.bike).toEqual({ kind: "ok", minutes: 5, miles: 0.81 });
-    expect(r.modes.car).toEqual({ kind: "ok", minutes: 4, miles: 0.93 });
-    expect(r.modes.bus).toEqual({ kind: "ok", minutes: 25, miles: 1.86 });
+    expect(r.modes.walk).toEqual({ kind: "ok", minutes: 15, miles: 0.75, distanceKind: "route" });
+    expect(r.modes.bike).toEqual({ kind: "ok", minutes: 5, miles: 0.81, distanceKind: "route" });
+    expect(r.modes.car).toEqual({ kind: "ok", minutes: 4, miles: 0.93, distanceKind: "route" });
+    expect(r.modes.bus).toEqual({ kind: "ok", minutes: 25, miles: 1.86, distanceKind: "route" });
     expect(r.transitDeparture).toBe("2026-10-13T08:00:00-07:00");
     expect(r.attribution).toHaveLength(2);
 

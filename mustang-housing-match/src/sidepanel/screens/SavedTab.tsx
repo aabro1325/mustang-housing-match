@@ -39,6 +39,8 @@ export function SavedTab({ controller, onGoMatch }: { controller: SharingControl
             onTour: (iso) => void controller.setTour(id, iso),
             onToggleFinalist: () => void controller.toggleFinalist(id),
             onAddNote: (text) => void controller.addNote(id, text),
+            onEditNote: (noteId, text) => void controller.updateNote(id, noteId, text),
+            onDeleteNote: (noteId) => void controller.deleteNote(id, noteId),
             onQuestions: (next) => void controller.setQuestions(id, next),
           }}
         />

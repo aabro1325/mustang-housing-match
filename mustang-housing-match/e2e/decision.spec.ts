@@ -8,11 +8,16 @@ test("decide on saved listings: status, notes, tour, compare, group's first choi
 
   const panel = await context.newPage();
   await panel.goto(panelUrl(extensionId));
-  await panel.getByRole("button", { name: "Set my preferences" }).click();
+  await panel.getByRole("button", { name: "Get Started" }).click();
   await panel.getByLabel("Maximum monthly budget").fill("1450");
+  await panel.getByRole("combobox", { name: "Most important" }).selectOption("cost");
+  await panel.getByRole("combobox", { name: "Second" }).selectOption("commute");
+  await panel.getByRole("combobox", { name: "Third" }).selectOption("lease");
+  await panel.getByRole("combobox", { name: "Fourth" }).selectOption("amenities");
   await panel.getByRole("button", { name: "Save preferences" }).click();
 
   // First listing: the Zillow fixture.
+  await panel.getByRole("button", { name: "Analyze Current Listing" }).click();
   await panel.getByRole("button", { name: "Analyze listing" }).click();
   await expect(panel.getByRole("heading", { name: "Here's what we found" })).toBeVisible();
   await panel.getByRole("button", { name: "Analyze listing" }).click();
@@ -92,6 +97,13 @@ test("decide on saved listings: status, notes, tour, compare, group's first choi
   await expect(panel.getByRole("link", { name: "Open listing" })).toBeVisible();
   await panel.screenshot({ path: "test-results/compare.png", fullPage: true });
 
+  await panel.evaluate(() => {
+    const input = document.querySelector("#include-notes") as HTMLInputElement | null;
+    if (!input) throw new Error("missing notes checkbox");
+    input.checked = true;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const [download] = await Promise.all([
     panel.waitForEvent("download"),
     panel.getByRole("button", { name: "Download comparison PDF" }).click(),

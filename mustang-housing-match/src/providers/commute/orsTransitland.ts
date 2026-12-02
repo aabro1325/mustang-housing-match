@@ -99,7 +99,7 @@ export function orsTransitlandProvider(opts: OrsTransitlandOptions): CommuteProv
       })) as { routes?: { summary?: { distance?: number; duration?: number } }[] };
       const s = body.routes?.[0]?.summary;
       if (!s || typeof s.distance !== "number" || typeof s.duration !== "number") return { kind: "not-available" };
-      return { kind: "ok", minutes: Math.round(s.duration / 60), miles: Math.round((s.distance / METERS_PER_MILE) * 100) / 100 };
+      return { kind: "ok", minutes: Math.round(s.duration / 60), miles: Math.round((s.distance / METERS_PER_MILE) * 100) / 100, distanceKind: "route" };
     } catch (e) {
       if (e instanceof NotFoundError) return { kind: "not-available" };
       throw e;
@@ -124,7 +124,7 @@ export function orsTransitlandProvider(opts: OrsTransitlandOptions): CommuteProv
         .sort((a, b) => (a.duration ?? 0) - (b.duration ?? 0))[0];
       if (!best || typeof best.duration !== "number") return { kind: "not-available" };
       const meters = (best.legs ?? []).reduce((sum, l) => sum + (l.distance ?? 0), 0);
-      return { kind: "ok", minutes: Math.round(best.duration / 60), miles: Math.round((meters / METERS_PER_MILE) * 100) / 100 };
+      return { kind: "ok", minutes: Math.round(best.duration / 60), miles: Math.round((meters / METERS_PER_MILE) * 100) / 100, distanceKind: "route" };
     } catch {
       // Transitland is a beta service; any failure there leaves bus Not Available rather than failing the Commute.
       return { kind: "not-available" };
@@ -161,6 +161,7 @@ export function orsTransitlandProvider(opts: OrsTransitlandOptions): CommuteProv
       return {
         kind: "ok",
         origin,
+        straightLineMiles: null,
         modes: { walk: value(walk!), bike: value(bike!), car: value(car!), bus: value(bus!) },
         transitDeparture,
         attribution: [ORS_ATTRIBUTION, TRANSITLAND_ATTRIBUTION],

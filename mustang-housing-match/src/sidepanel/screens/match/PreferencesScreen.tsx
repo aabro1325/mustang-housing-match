@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
-import { AMENITIES, PRIORITY_RANKS, assignPriorityRank, type AmenityId, type Category, type LeaseType, type Preferences, type Priority, type RoomType, type TransportMode } from "@/core/domain";
-import { releaseScope, scoredCategories, type ReleaseScope } from "@/core/release";
+import { AMENITIES, CATEGORIES, type AmenityId, type Category, type LeaseType, type Preferences, type Priority, type RoomType, type TransportMode } from "@/core/domain";
+import { releaseScope, type ReleaseScope } from "@/core/release";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
@@ -12,7 +12,26 @@ import { WalkIcon, BikeIcon, BusIcon, CarIcon } from "../../components/icons";
 const AMENITY_TEXT: Record<AmenityId, string> = {
   parking: "Parking", laundry: "Laundry", utilitiesIncluded: "Utilities included", pets: "Pets allowed", furnished: "Furnished",
 };
-const CATEGORY_TEXT: Record<Category, string> = { cost: "Cost", commute: "Commute", lease: "Lease", amenities: "Amenities" };
+const CATEGORY_TEXT: Record<Category, string> = { cost: "Monthly budget", commute: "Commute time", lease: "Lease length", amenities: "Amenities" };
+const RANK_LABELS = ["Most important", "Second", "Third", "Fourth"] as const;
+
+function slotsFrom(priorities: Preferences["priorities"], confirmed: boolean): (Category | "")[] {
+  if (!confirmed) return ["", "", "", ""];
+  const ordered: (Category | "")[] = ["", "", "", ""];
+  for (const category of CATEGORIES) ordered[priorities[category] - 1] = category;
+  return ordered;
+}
+
+function prioritiesFrom(slots: (Category | "")[]): Record<Category, Priority> | null {
+  if (slots.some((slot) => slot === "")) return null;
+  const unique = new Set(slots);
+  if (unique.size !== 4) return null;
+  const priorities = {} as Record<Category, Priority>;
+  slots.forEach((category, index) => {
+    priorities[category as Category] = (index + 1) as Priority;
+  });
+  return priorities;
+}
 
 export function PreferencesScreen({ initial, onSave, onBack, onPreview, canGoBack, scope = releaseScope() }: {
   initial: Preferences; onSave: (p: Preferences) => void; onBack: () => void; onPreview?: (p: Preferences) => void; canGoBack: boolean;
@@ -20,6 +39,7 @@ export function PreferencesScreen({ initial, onSave, onBack, onPreview, canGoBac
 }) {
   const alpha = scope === "alpha";
   const [p, setP] = useState<Preferences>(initial);
+  const [slots, setSlots] = useState<(Category | "")[]>(() => slotsFrom(initial.priorities, initial.prioritiesConfirmed));
   const [budgetText, setBudgetText] = useState(initial.budget === null ? "" : String(initial.budget));
   const [error, setError] = useState<string | null>(null);
   const update = (patch: Partial<Preferences>) => {
@@ -41,7 +61,22 @@ export function PreferencesScreen({ initial, onSave, onBack, onPreview, canGoBac
       setError("Set a maximum commute in minutes.");
       return;
     }
-    onSave({ ...p, budget, maxCommuteMinutes: p.maxCommuteMinutes > 0 ? p.maxCommuteMinutes : initial.maxCommuteMinutes });
+    const priorities = prioritiesFrom(slots);
+    if (!priorities) {
+      setError("Rank all four, each criterion once.");
+      return;
+    }
+    onSave({
+      ...p,
+      budget,
+      maxCommuteMinutes: p.maxCommuteMinutes > 0 ? p.maxCommuteMinutes : initial.maxCommuteMinutes,
+      priorities: priorities ?? p.priorities,
+      prioritiesConfirmed: true,
+    });
+  };
+  const chooseSlot = (index: number, value: Category | "") => {
+    setSlots((current) => current.map((slot, i) => (i !== index && slot === value && value !== "" ? "" : i === index ? value : slot)));
+    setError(null);
   };
 
   return (
@@ -96,22 +131,24 @@ export function PreferencesScreen({ initial, onSave, onBack, onPreview, canGoBac
 
       <div>
         <div class="field__label">Rank what matters</div>
-        <p class="small muted" style="margin-bottom:8px">1 matters most and 4 matters least. Each rank can be used only once. Choosing a rank that is taken swaps the two.</p>
+        <p class="small muted" style="margin-bottom:8px">Most important is 40 points, then 30, 20, and 10. Each criterion can be chosen once.</p>
+        {!initial.prioritiesConfirmed && <p class="small" role="status">Choose a rank for each criterion. Older high, medium, and low settings are not guessed.</p>}
         <Card>
           <div class="prefs__priorities">
-            {scoredCategories(scope).map((c) => (
-              <div class="priority" key={c}>
-                <span class="priority__label">{CATEGORY_TEXT[c]}</span>
-                <ChoiceGroup<string>
-                  label={`${CATEGORY_TEXT[c]} rank`}
-                  hideLabel
-                  compact
-                  value={String(p.priorities[c])}
-                  onChange={(v) => update({ priorities: assignPriorityRank(p.priorities, c, Number(v) as Priority) })}
-                  choices={PRIORITY_RANKS.map((rank) => ({ value: String(rank), label: String(rank) }))}
-                />
-              </div>
-            ))}
+            {RANK_LABELS.map((label, index) => {
+              const taken = new Set(slots.filter((slot, i) => i !== index && slot));
+              return (
+                <label class="priority" key={label}>
+                  <span class="priority__label">{label}</span>
+                  <select aria-label={label} value={slots[index]} onChange={(e) => chooseSlot(index, (e.currentTarget as HTMLSelectElement).value as Category | "")}>
+                    <option value="">Choose</option>
+                    {CATEGORIES.map((category) => (
+                      <option key={category} value={category} disabled={taken.has(category)}>{CATEGORY_TEXT[category]}</option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
           </div>
         </Card>
       </div>

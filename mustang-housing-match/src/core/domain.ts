@@ -89,6 +89,11 @@ export interface Preferences {
   roomType: RoomType;
   wantedAmenities: AmenityId[];
   priorities: Record<Category, Priority>;
+  /**
+   * True only after the student saves a complete ranking.
+   * Legacy low/med/high values and ties are not turned into an order automatically.
+   */
+  prioritiesConfirmed: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -99,6 +104,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   roomType: "private",
   wantedAmenities: ["parking", "laundry", "utilitiesIncluded"],
   priorities: { cost: 1, commute: 2, lease: 3, amenities: 4 },
+  prioritiesConfirmed: false,
 };
 
 /** Legacy low/med/high importance. Higher means it mattered more. Rank numbers are the opposite direction. */
@@ -137,7 +143,7 @@ export function mergePreferences(saved: Partial<Preferences> | null | undefined)
     leaseType: oneOf(saved.leaseType, LEASE_VALUES, base.leaseType),
     roomType: oneOf(saved.roomType, ROOM_VALUES, base.roomType),
     wantedAmenities,
-    priorities: normalizePriorities(incoming),
+    ...interpretStoredPriorities(incoming, (saved as { prioritiesConfirmed?: unknown }).prioritiesConfirmed),
   };
 }
 
@@ -157,22 +163,30 @@ function importanceOf(value: unknown, fallback: number): number {
 }
 
 /**
- * Stored preferences from the low/med/high build, and any ties, become a 1–4 ranking
- * where each rank is used once. 1 is the most important. Ties break in category order.
- * A complete unique ranking is kept as the student saved it.
+ * A confirmed unique 1–4 ranking is kept. Low/med/high, ties, and anything incomplete
+ * are not turned into an order: the student is asked to choose. The placeholder order
+ * is unused until `prioritiesConfirmed` is true.
  */
-export function normalizePriorities(incoming: Partial<Record<Category, unknown>> | null | undefined): Record<Category, Priority> {
+export function interpretStoredPriorities(
+  incoming: Partial<Record<Category, unknown>> | null | undefined,
+  confirmedFlag: unknown,
+): { priorities: Record<Category, Priority>; prioritiesConfirmed: boolean } {
   const source = incoming ?? {};
-  if (isUniqueRanking(source)) {
-    return { cost: source.cost, commute: source.commute, lease: source.lease, amenities: source.amenities };
+  if (confirmedFlag === true && isUniqueRanking(source)) {
+    return {
+      priorities: { cost: source.cost, commute: source.commute, lease: source.lease, amenities: source.amenities },
+      prioritiesConfirmed: true,
+    };
   }
-  const fallback: Record<Category, number> = { cost: 4, commute: 3, lease: 2, amenities: 1 };
-  const ordered = [...CATEGORIES].sort((a, b) => importanceOf(source[b], fallback[b]) - importanceOf(source[a], fallback[a]) || CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b));
-  const out = {} as Record<Category, Priority>;
-  ordered.forEach((category, index) => {
-    out[category] = (index + 1) as Priority;
-  });
-  return out;
+  return {
+    priorities: { cost: 1, commute: 2, lease: 3, amenities: 4 },
+    prioritiesConfirmed: false,
+  };
+}
+
+/** @deprecated Use interpretStoredPriorities. Kept so older call sites still compile during tests. */
+export function normalizePriorities(incoming: Partial<Record<Category, unknown>> | null | undefined): Record<Category, Priority> {
+  return interpretStoredPriorities(incoming, isUniqueRanking(incoming ?? {})).priorities;
 }
 
 /** Give `category` the rank, and give the category that had it this category's previous rank. */
@@ -190,15 +204,19 @@ export interface GeoPoint {
   lon: number;
 }
 
-export type ModeResult = { kind: "ok"; minutes: number; miles: number } | { kind: "not-available" };
+export type ModeResult =
+  | { kind: "ok"; minutes: number; miles: number; distanceKind: "route" | "estimate" }
+  | { kind: "not-available" };
 
 /** The Commute, or why there is none. referencePointVersion flushes caches when the Campus Reference Point moves. */
 export type Commute =
   | {
       kind: "ok";
       origin: GeoPoint;
+      /** Great-circle miles. Never a travel time and never used in the Fit Score. */
+      straightLineMiles: number | null;
       modes: Record<TransportMode, ModeResult>;
-      /** ISO 8601 departure used for the bus itinerary (next weekday 08:00 Pacific). */
+      /** ISO 8601 departure used when a transit itinerary exists. */
       transitDeparture: string;
       attribution: string[];
       providerId: string;

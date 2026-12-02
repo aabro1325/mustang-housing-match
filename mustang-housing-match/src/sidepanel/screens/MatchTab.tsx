@@ -20,7 +20,7 @@ export function MatchTab({ services, controller }: { services: Services; control
 
   switch (s.screen) {
     case "welcome":
-      return <Welcome onStart={() => void ctl.beginSetup()} onSkip={() => void ctl.skipWelcome()} />;
+      return <Welcome onStart={() => void ctl.beginSetup()} />;
     case "preferences":
       return (
         <PreferencesScreen
@@ -73,6 +73,8 @@ export function MatchTab({ services, controller }: { services: Services; control
           commute={s.commute}
           save={s.save}
           onSave={() => void ctl.saveListing()}
+          onUpdateExisting={() => void ctl.updateExisting()}
+          onSaveSeparately={() => void ctl.saveSeparately()}
           onEdit={() => ctl.editDetails()}
           onRetryCommute={() => void ctl.lookupCommute()}
           onEditAddress={() => ctl.editDetails()}

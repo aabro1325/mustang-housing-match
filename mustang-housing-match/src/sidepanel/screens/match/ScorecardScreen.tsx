@@ -83,9 +83,9 @@ function ModeTile({ mode, result, preferred }: { mode: TransportMode; result: Mo
   );
 }
 
-export function ScorecardScreen({ listing, result, prefs, commute, save, onSave, onEdit, onRetryCommute, onEditAddress, onAnother, onPreferences, readOnly, context, title, hideQuestions, scope = releaseScope() }: {
+export function ScorecardScreen({ listing, result, prefs, commute, save, onSave, onUpdateExisting, onSaveSeparately, onEdit, onRetryCommute, onEditAddress, onAnother, onPreferences, readOnly, context, title, hideQuestions, scope = releaseScope() }: {
   listing: Listing; result: FitScoreResult; prefs: Preferences; commute: CommuteState; save: SaveState;
-  onSave: () => void; onEdit: () => void; onRetryCommute: () => void; onEditAddress: () => void;   onAnother: () => void; onPreferences: () => void;
+  onSave: () => void; onUpdateExisting?: () => void; onSaveSeparately?: () => void; onEdit: () => void; onRetryCommute: () => void; onEditAddress: () => void;   onAnother: () => void; onPreferences: () => void;
   /** Saved tab detail: no save, edit, or navigation actions; the surrounding screen owns those. */
   readOnly?: boolean; context?: string; title?: string;
   /** The Saved Listing detail shows its own editable question list above the Scorecard. */
@@ -119,10 +119,7 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
         </Notice>
       )}
       {!alpha && c?.kind === "transient-failure" && (
-        <Notice tone="warn" title="Commute lookup failed" role="alert">
-          {c.message}{" "}
-          {!readOnly && <Button variant="link" onClick={onRetryCommute}>Retry</Button>}
-        </Notice>
+        <Notice tone="warn" title="Commute lookup failed" role="alert">{c.message}</Notice>
       )}
 
       <Card tone="brand">
@@ -195,13 +192,16 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
             <div class="modes">
               {TRANSPORT_MODES.map((m) => <ModeTile key={m} mode={m} result={c.modes[m]} preferred={m === preferredMode} />)}
             </div>
-            <p class="fine" style="margin-top:12px">Distance is in miles, to Kennedy Library. No API key is required. Bus time is an estimate. Other modes use a street route when OpenStreetMap answers, otherwise a distance estimate.</p>
+            <p class="fine" style="margin-top:12px">Times are road routes, not straight-line guesses. Bus is shown only when a transit itinerary was returned. {c.straightLineMiles != null ? `Straight-line distance: ${c.straightLineMiles.toFixed(1)} miles.` : ""}</p>
             <p class="attrib">{c.attribution.map((a, i) => <span key={i}>{i > 0 ? " · " : ""}{a}</span>)}</p>
           </Card>
         ) : commute.status === "idle" ? (
           <Notice tone="info" title="Commute not calculated">This listing doesn't have a commute yet. Analyze it from the Match tab to look up distance and travel times.</Notice>
         ) : (
-          <p class="fine">See the message above for why this commute isn't shown.</p>
+          <div class="stack">
+            <p class="fine">A route is not available for this address.</p>
+            {!readOnly && <Button variant="secondary" onClick={onRetryCommute}>Retry</Button>}
+          </div>
         )}
       </Section>}
 
@@ -234,6 +234,15 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
       {!alpha && save.status === "saved" && (
         <Notice tone="success" title={`Saved to ${save.listName}`} role="status">
           Saved on this device. Open it from the Saved tab whenever you want to come back to it.
+        </Notice>
+      )}
+      {!alpha && save.status === "conflict" && (
+        <Notice tone="warn" title={save.confident ? "Already saved" : "Possible duplicate"} role="status">
+          {save.reason} Existing listing: {save.existingTitle}. Notes, status, and corrections on that listing are kept if you update it.
+          <div class="actions">
+            <Button onClick={onUpdateExisting}>Update existing listing</Button>
+            {!save.confident && <Button variant="secondary" onClick={onSaveSeparately}>Save separately</Button>}
+          </div>
         </Notice>
       )}
       {!alpha && save.status === "duplicate" && <Notice tone="info" role="status">This listing is already on your list. Open it from the Saved tab.</Notice>}

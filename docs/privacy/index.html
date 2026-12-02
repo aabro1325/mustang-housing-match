@@ -15,36 +15,35 @@
   <body>
     <main>
       <h1>Mustang Housing Match privacy policy</h1>
-      <p>Independent student project for IME 4403 at Cal Poly San Luis Obispo. Not affiliated with Cal Poly or any listing site. This policy describes Chrome extension version 1.0.0.</p>
+      <p>Independent student project for IME 4403 at Cal Poly San Luis Obispo. Not affiliated with Cal Poly or any listing site. This policy describes Chrome extension version 1.2.0.</p>
 
       <h2>What stays on your device</h2>
-      <p>The extension stores data in your Chrome profile:</p>
+      <p>The extension stores data in your Chrome profile (<code>chrome.storage.local</code>, with a copy of preferences in <code>chrome.storage.sync</code> when Chrome Sync is available):</p>
       <ul>
-        <li>Housing preferences (budget, transportation, lease, room, amenities, priorities) in <code>chrome.storage.sync</code>.</li>
-        <li>Saved listings, notes, tour times, statuses, and the local shared list in <code>chrome.storage.local</code>.</li>
-        <li>A cache of commute results for addresses you have already looked up.</li>
-        <li>Openrouteservice and Transitland API keys, if you paste them on the options page. Those keys are not included in the extension package.</li>
+        <li>Housing preferences, including the four ranked criteria.</li>
+        <li>Saved listings, personal notes, tour times, and statuses.</li>
+        <li>A cache of successful commute lookups and of addresses that could not be found.</li>
       </ul>
-      <p>The extension does not run analytics and does not have an account system in the store build.</p>
+      <p>There is no account and no shared roommate list. The extension does not run analytics. Notes are sent nowhere unless you choose to include them in a PDF or summary that you download or copy yourself.</p>
 
       <h2>What is read from a web page</h2>
-      <p>Nothing is read until you click <strong>Analyze listing</strong> or <strong>Analyze selected text</strong>. That click reads the listing you are viewing (address, rent, beds, baths, lease, fees, and amenities the page states) or the text you selected or pasted. The extension does not crawl pages in the background.</p>
+      <p>Nothing is read until you analyze a listing or selected text. That reads the listing you are viewing, or the text you selected or pasted. The extension does not crawl pages in the background.</p>
 
-      <h2>Third-party services</h2>
-      <p>Commute lookups run only after you save both API keys in the extension options.</p>
+      <h2>Commute lookups</h2>
+      <p>You do not provide an API key. When you analyze a listing, the address may be sent to:</p>
       <ul>
-        <li><strong>openrouteservice</strong> (HeiGIT) receives the listing address and returns coordinates plus walking, biking, and driving routes to the Robert E. Kennedy Library at Cal Poly.</li>
-        <li><strong>Transitland</strong> receives those coordinates and returns a weekday morning bus itinerary to the same library.</li>
+        <li>Nominatim (OpenStreetMap) to find coordinates.</li>
+        <li>The public OSRM demo router for a walk, bike, and driving route to the Robert E. Kennedy Library.</li>
       </ul>
-      <p>If keys are missing, the panel says commute lookup is not set up. It does not send the address and it does not invent a travel time.</p>
-      <p>The store build keeps roommate lists on this device. A separately configured developer build can send the shared list to an AWS AppSync API the group operates. That endpoint is not packaged in the store zip.</p>
+      <p>If the team configures a commute proxy, the address is sent to that service instead. Bus time is requested only from that proxy. Straight-line distance is calculated on the device from coordinates and is labeled as straight-line, not as a travel time. If a route cannot be determined, the panel says so and does not invent a time. Results are cached on this device.</p>
 
       <h2>What this extension does not do</h2>
       <ul>
         <li>It does not sell or share your data with advertisers.</li>
         <li>It does not request your precise device location.</li>
         <li>It does not read pages you have not asked it to analyze.</li>
-        <li>It does not embed commute API keys in the download.</li>
+        <li>It does not embed routing API keys in the download.</li>
+        <li>It does not keep a roommate account, invite code, or shared list.</li>
       </ul>
 
       <h2>Contact</h2>

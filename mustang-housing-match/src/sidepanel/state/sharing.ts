@@ -128,6 +128,7 @@ export class SharingController {
         this.patch({ lists, currentListId: null, list: null, saved: [], inviteToken: null, status: { kind: "ready" }, connection: "online", detailId: null });
         return;
       }
+      await this.migrateOtherLists(current.id);
       const [list, saved, tokens] = await Promise.all([
         sharing.getList(current.id),
         sharing.listSavedListings(current.id),
@@ -144,6 +145,18 @@ export class SharingController {
       const offline = e instanceof SharingError && e.code === "offline";
       this.patch({ status: { kind: "error", message: message(e) }, connection: offline ? "offline" : this.state.connection });
     }
+  }
+
+  /** Copy listings from any older lists into the current one. Originals are left in place. */
+  private async migrateOtherLists(personalId: string) {
+    if (await this.services.local.get<boolean>("mhm.listingsMigrated")) return;
+    const lists = await this.services.sharing.myLists();
+    for (const list of lists) {
+      if (list.id === personalId) continue;
+      const rows = await this.services.sharing.listSavedListings(list.id);
+      for (const row of rows) await this.services.sharing.adoptSavedListing(personalId, row);
+    }
+    await this.services.local.set("mhm.listingsMigrated", true);
   }
 
   private subscribedTo: string | null = null;
@@ -322,11 +335,21 @@ export class SharingController {
     }
   }
 
-  /** "Save as Group's First Choice": Status Selected, exclusive across the list (the provider demotes the previous one). */
+  async updateNote(savedListingId: string, noteId: string, text: string): Promise<void> {
+    const row = this.state.saved.find((s) => s.id === savedListingId);
+    if (!row) return;
+    const notes = row.notes.map((n) => (n.id === noteId ? { ...n, text: text.trim() } : n)).filter((n) => n.text);
+    await this.patchSaved(savedListingId, { notes });
+  }
+
+  async deleteNote(savedListingId: string, noteId: string): Promise<void> {
+    const row = this.state.saved.find((s) => s.id === savedListingId);
+    if (!row) return;
+    await this.patchSaved(savedListingId, { notes: row.notes.filter((n) => n.id !== noteId) });
+  }
+
   async selectAsGroupChoice(savedListingId: string): Promise<void> {
     await this.patchSaved(savedListingId, { status: "selected" });
-    const chosen = this.state.saved.find((s) => s.id === savedListingId);
-    if (chosen) this.patch({ notice: { tone: "success", text: `${chosen.listing.title} is the group's first choice.` } });
   }
 
   openDetail(savedListingId: string) {
