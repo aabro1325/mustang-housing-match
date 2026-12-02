@@ -2,7 +2,7 @@ import type { Commute, Listing, Note, SavedListing } from "@/core/domain";
 import type { KeyValueStore } from "@/core/storage";
 import { SharingError, type ListChange, type Member, type SavedListingPatch, type SharedList, type SharingProvider } from "@/core/sharing/provider";
 import { randomToken } from "@/core/sharing/invite";
-import { isDuplicate } from "@/core/address";
+import { classifyDuplicate, isDuplicate } from "@/core/address";
 
 interface LocalState {
   identityId: string;
@@ -114,10 +114,10 @@ export function localSharingProvider(deps: LocalDeps): SharingProvider {
       const e = entry(await load(), listId);
       return Object.values(e.saved).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
-    async addSavedListing(listId, listing: Listing, commute: Commute | null, landlordQuestions) {
+    async addSavedListing(listId, listing: Listing, commute: Commute | null, landlordQuestions, options) {
       const s = await load();
       const e = entry(s, listId);
-      if (Object.values(e.saved).some((sl) => isDuplicate(sl.listing, listing))) throw new SharingError("duplicate", "Already on the list");
+      if (!options?.force && Object.values(e.saved).some((sl) => isDuplicate(sl.listing, listing))) throw new SharingError("duplicate", "Already on the list");
       const at = now().toISOString();
       const sl: SavedListing = {
         id: newId(), listing, commute, status: "saved", finalist: false, tourAt: null, landlordQuestions,
@@ -138,6 +138,7 @@ export function localSharingProvider(deps: LocalDeps): SharingProvider {
       if (patch.tourAt !== undefined) sl.tourAt = patch.tourAt;
       if (patch.landlordQuestions !== undefined) sl.landlordQuestions = patch.landlordQuestions;
       if (patch.commute !== undefined) sl.commute = patch.commute;
+      if (patch.notes !== undefined) sl.notes = patch.notes;
       if (patch.status === "selected") {
         for (const other of Object.values(e.saved)) if (other.id !== sl.id && other.status === "selected") other.status = "considering";
       }
@@ -146,6 +147,23 @@ export function localSharingProvider(deps: LocalDeps): SharingProvider {
       await save(s);
       emit(listId, { kind: "saved-listing", savedListingId }, s.identityId);
       return sl;
+    },
+    async adoptSavedListing(listId, source) {
+      const s = await load();
+      const e = entry(s, listId);
+      const existing = Object.values(e.saved).find((sl) => classifyDuplicate(sl.listing, source.listing).kind === "same");
+      if (existing) return existing;
+      const copy: SavedListing = {
+        ...structuredClone(source),
+        id: newId(),
+        addedBy: s.identityId,
+        updatedAt: now().toISOString(),
+        version: source.version + 1,
+      };
+      e.saved[copy.id] = copy;
+      await save(s);
+      emit(listId, { kind: "saved-listing", savedListingId: copy.id }, s.identityId);
+      return copy;
     },
     async removeSavedListing(listId, savedListingId) {
       const s = await load();

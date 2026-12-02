@@ -8,9 +8,14 @@ test("save a listing and see it on Saved", async ({ context, extensionId }) => {
 
   const panel = await context.newPage();
   await panel.goto(panelUrl(extensionId));
-  await panel.getByRole("button", { name: "Set my preferences" }).click();
+  await panel.getByRole("button", { name: "Get Started" }).click();
   await panel.getByLabel("Maximum monthly budget").fill("1450");
+  await panel.getByRole("combobox", { name: "Most important" }).selectOption("cost");
+  await panel.getByRole("combobox", { name: "Second" }).selectOption("commute");
+  await panel.getByRole("combobox", { name: "Third" }).selectOption("lease");
+  await panel.getByRole("combobox", { name: "Fourth" }).selectOption("amenities");
   await panel.getByRole("button", { name: "Save preferences" }).click();
+  await panel.getByRole("button", { name: "Analyze Current Listing" }).click();
   await panel.getByRole("button", { name: "Analyze listing" }).click();
   await expect(panel.getByRole("heading", { name: "Here's what we found" })).toBeVisible();
   await panel.getByRole("button", { name: "Analyze listing" }).click();

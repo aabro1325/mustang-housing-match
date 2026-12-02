@@ -39,17 +39,23 @@ describe("local sharing provider", () => {
     const sl = await p.addSavedListing(list.id, listing("L1"), null, ["Is parking included?"]);
     expect(sl.status).toBe("saved");
     await expect(p.addSavedListing(list.id, listing("L1"), null, [])).rejects.toMatchObject({ code: "duplicate" });
-    await expect(p.addSavedListing(list.id, listing("other-id"), null, [])).rejects.toMatchObject({ code: "duplicate" });
+    const tracked = listing("other-id");
+    tracked.sourceUrl = "https://www.zillow.com/homedetails/870/1_zpid/?utm_source=email";
+    const first = listing("tracked");
+    first.sourceUrl = "https://www.zillow.com/homedetails/870/1_zpid/";
+    await p.addSavedListing(list.id, first, null, []);
+    await expect(p.addSavedListing(list.id, tracked, null, [])).rejects.toMatchObject({ code: "duplicate" });
     const updated = await p.updateSavedListing(list.id, sl.id, { status: "tour-scheduled", tourAt: "2026-10-20T17:00:00Z", finalist: true });
     expect(updated.version).toBe(2);
     expect(updated.tourAt).toBe("2026-10-20T17:00:00Z");
     const note = await p.addNote(list.id, sl.id, "Loved the kitchen");
     expect(note.authorName).toBe("Maya");
     await p.setFitScore(list.id, sl.id, 84);
-    const [stored] = await p.listSavedListings(list.id);
+    const rows = await p.listSavedListings(list.id);
+    const stored = rows.find((row) => row.id === sl.id);
     expect(stored!.notes).toHaveLength(1);
     expect(Object.values(stored!.fitScores)[0]!.score).toBe(84);
-    expect(changes).toEqual(["saved-listing", "saved-listing", "note", "fit-score"]);
+    expect(changes).toEqual(["saved-listing", "saved-listing", "saved-listing", "note", "fit-score"]);
   });
 
   it("makes Selected exclusive", async () => {

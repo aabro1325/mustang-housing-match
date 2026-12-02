@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeAddress, canonicalSourceUrl, listingIdentity, isDuplicate } from "./address";
+import { normalizeAddress, canonicalSourceUrl, listingIdentity, isDuplicate, classifyDuplicate } from "./address";
 import { emptyFacts, listed, type Listing } from "./domain";
 
 describe("normalizeAddress", () => {
@@ -63,8 +63,32 @@ describe("isDuplicate", () => {
   it("matches on identity", () => {
     expect(isDuplicate(mk("a", null), mk("a", null))).toBe(true);
   });
-  it("matches on normalised address across Sources", () => {
-    expect(isDuplicate(mk("zillow-1", "870 Foothill Blvd, San Luis Obispo, CA 93405"), mk("manual-1", "870 foothill boulevard"))).toBe(true);
+  it("treats the same address from two sources as a possible match, not an automatic duplicate", () => {
+    const a = mk("zillow-1", "870 Foothill Blvd, San Luis Obispo, CA 93405");
+    a.source = "zillow";
+    a.sourceUrl = "https://www.zillow.com/homedetails/870/1_zpid/?utm_source=email";
+    const b = mk("manual-1", "870 foothill boulevard");
+    b.source = "manual";
+    expect(isDuplicate(a, b)).toBe(false);
+    expect(classifyDuplicate(a, b).kind).toBe("possible");
+  });
+  it("treats the same URL with different tracking parameters as the same listing", () => {
+    const a = mk("a", "870 Foothill Blvd");
+    const b = mk("b", "870 Foothill Blvd");
+    a.sourceUrl = "https://www.zillow.com/homedetails/870/1_zpid/?utm_campaign=spring";
+    b.sourceUrl = "https://www.zillow.com/homedetails/870/1_zpid/?fbclid=abc";
+    a.facts.rent = listed(1200);
+    b.facts.rent = listed(1250);
+    expect(classifyDuplicate(a, b)).toMatchObject({ kind: "same" });
+  });
+  it("keeps two floor plans and a different bed count apart", () => {
+    const a = mk("a", "1150 Chorro St");
+    const b = mk("b", "1150 Chorro St");
+    a.floorPlanId = "2br";
+    b.floorPlanId = "3br";
+    a.facts.bedrooms = listed(2);
+    b.facts.bedrooms = listed(3);
+    expect(classifyDuplicate(a, b).kind).toBe("different");
   });
   it("keeps different units apart and ignores missing addresses", () => {
     expect(isDuplicate(mk("a", "1453 Lizzie St #1"), mk("b", "1453 Lizzie St #2"))).toBe(false);

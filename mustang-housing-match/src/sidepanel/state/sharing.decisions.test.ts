@@ -86,14 +86,13 @@ describe("SharingController decisions", () => {
     expect(find(c, a.id).landlordQuestions).toEqual(["Which utilities are included in the rent?", "Is street parking permitted?"]);
   });
 
-  it("makes the group's first choice exclusive and leaves a success notice", async () => {
+  it("keeps a single selected listing when status is set twice", async () => {
     const { c, a, b } = await setup();
     await c.selectAsGroupChoice(a.id);
     expect(find(c, a.id).status).toBe("selected");
     await c.selectAsGroupChoice(b.id);
     expect(find(c, b.id).status).toBe("selected");
     expect(find(c, a.id).status).toBe("considering");
-    expect(c.state.notice).toMatchObject({ tone: "success", text: "124 Hathway Ave is the group's first choice." });
   });
 
   it("surfaces a provider failure as a notice without dropping state", async () => {

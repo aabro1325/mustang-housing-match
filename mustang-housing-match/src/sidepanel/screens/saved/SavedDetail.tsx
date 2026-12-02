@@ -14,6 +14,8 @@ export interface SavedDetailActions {
   onTour: (iso: string | null) => void;
   onToggleFinalist: () => void;
   onAddNote: (text: string) => void;
+  onEditNote: (id: string, text: string) => void;
+  onDeleteNote: (id: string) => void;
   onQuestions: (next: string[]) => void;
 }
 
@@ -42,7 +44,7 @@ export function SavedDetail({ saved, prefs, onBack, actions }: { saved: SavedLis
       </div>
 
       <DecisionPanel saved={saved} onStatus={actions.onStatus} onTour={actions.onTour} onToggleFinalist={actions.onToggleFinalist} />
-      <NotesPanel notes={saved.notes} onAdd={actions.onAddNote} />
+      <NotesPanel notes={saved.notes} onAdd={actions.onAddNote} onEdit={actions.onEditNote} onDelete={actions.onDeleteNote} />
       <QuestionsPanel questions={saved.landlordQuestions} onChange={actions.onQuestions} />
 
       {!prefs || !result ? (

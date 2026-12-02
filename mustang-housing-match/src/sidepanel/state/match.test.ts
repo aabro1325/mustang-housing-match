@@ -85,6 +85,7 @@ describe("MatchController", () => {
     expect(c.state.screen).toBe("scorecard");
     expect(c.state.commute.status).toBe("done");
     expect(lookup).toHaveBeenCalledTimes(1);
+    await c.savePreferences(MAYA);
     const before = c.state.scorecard!.score;
     expect(before).toBeGreaterThan(0);
     await c.savePreferences({ ...MAYA, transportMode: "walk", maxCommuteMinutes: 5 });
@@ -168,7 +169,8 @@ describe("MatchController", () => {
     await c.saveListing();
     expect(c.state.save).toEqual({ status: "saved", listName: "My housing list", createdDefault: true });
     await c.saveListing();
-    expect(c.state.save).toEqual({ status: "duplicate" });
+    expect(c.state.save.status).toBe("conflict");
+    if (c.state.save.status === "conflict") expect(c.state.save.confident).toBe(true);
     const lists = await c["services"].sharing.myLists();
     const saved = await c["services"].sharing.listSavedListings(lists[0]!.id);
     expect(saved).toHaveLength(1);
@@ -228,7 +230,7 @@ describe("MatchController", () => {
     resolvers[0]!({ kind: "address-not-found", referencePointVersion: 1 });
     await p1;
     expect(c.state.commute.status).toBe("loading");
-    resolvers[1]!({ kind: "ok", origin: { lat: 0, lon: 0 }, modes: { walk: { kind: "not-available" }, bike: { kind: "not-available" }, bus: { kind: "not-available" }, car: { kind: "not-available" } }, transitDeparture: "", attribution: [], providerId: "slow", referencePointVersion: 1 });
+    resolvers[1]!({ kind: "ok", origin: { lat: 0, lon: 0 }, straightLineMiles: null, modes: { walk: { kind: "not-available" }, bike: { kind: "not-available" }, bus: { kind: "not-available" }, car: { kind: "not-available" } }, transitDeparture: "", attribution: [], providerId: "slow", referencePointVersion: 2 });
     await p2;
     expect(c.state.commute).toMatchObject({ status: "done", value: { kind: "ok" } });
   });

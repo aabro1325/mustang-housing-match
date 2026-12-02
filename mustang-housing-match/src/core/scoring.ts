@@ -7,8 +7,8 @@ import { scoredCategories, type ReleaseScope } from "./release";
 export const PRIORITY_WEIGHT: Record<Priority, number> = { 1: 4, 2: 3, 3: 2, 4: 1 };
 
 /** 100 × weight / sum, with largest-remainder rounding so the scored maxima sum to exactly 100 (ties go in category order). Alpha omits Commute and re-normalizes Cost, Lease, and Amenities. */
-export function categoryMaxima(priorities: Record<Category, Priority>, scope: ReleaseScope = "full"): Record<Category, number> {
-  const active = scoredCategories(scope);
+export function categoryMaxima(priorities: Record<Category, Priority>, scope: ReleaseScope = "full", scoreCommute = true): Record<Category, number> {
+  const active = scoredCategories(scope).filter((c) => scoreCommute || c !== "commute");
   const weights = active.map((c) => PRIORITY_WEIGHT[priorities[c]] ?? PRIORITY_WEIGHT[2]);
   const sum = weights.reduce((a, b) => a + b, 0) || active.length;
   const raw = weights.map((w) => (100 * w) / sum);
@@ -40,10 +40,15 @@ export function costFraction(total: number | null, budget: number | null): numbe
   return clamp01(1 - (r - 1) / 0.3);
 }
 
+/** Minutes from a routed mode only. Estimates and missing modes do not count. */
 export function preferredMinutes(commute: Commute | null, mode: TransportMode): number | null {
   if (!commute || commute.kind !== "ok") return null;
   const m = commute.modes[mode];
-  return m && m.kind === "ok" && Number.isFinite(m.minutes) ? m.minutes : null;
+  return m && m.kind === "ok" && m.distanceKind === "route" && Number.isFinite(m.minutes) ? m.minutes : null;
+}
+
+export function commuteIsValidated(commute: Commute | null, mode: TransportMode): boolean {
+  return preferredMinutes(commute, mode) !== null;
 }
 
 export function commuteFraction(commute: Commute | null, prefs: Preferences): number {
@@ -126,7 +131,8 @@ export const INSIGHT_LIMIT = 3;
 export function fitScore(facts: ListingFacts, commute: Commute | null, prefs: Preferences, scope: ReleaseScope = "full"): FitScoreResult {
   const breakdown = costBreakdown(facts, prefs);
   const total = estimatedMonthlyTotal(breakdown);
-  const maxima = categoryMaxima(prefs.priorities, scope);
+  const scoreCommute = scope !== "alpha" && prefs.prioritiesConfirmed !== false && commuteIsValidated(commute, prefs.transportMode);
+  const maxima = categoryMaxima(prefs.priorities, scope, scoreCommute);
   const fractions = categoryFractions(facts, commute, prefs, total);
 
   const categories = {} as Record<Category, CategoryResult>;

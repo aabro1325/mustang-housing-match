@@ -34,7 +34,14 @@ export function fixtureCommuteProvider(referencePoint: GeoPoint = CAMPUS_REFEREN
     async lookup(address, { now }): Promise<Commute> {
       const origin = GEOCODES[normalizeFixtureAddress(address)];
       if (!origin) return { kind: "address-not-found", referencePointVersion: REFERENCE_POINT_VERSION };
-      return estimateCommute(origin, now, ["Fixture data (no live lookup)"], "fixture", referencePoint);
+      const estimated = estimateCommute(origin, now, ["Fixture data (no live lookup)"], "fixture", referencePoint);
+      if (estimated.kind !== "ok") return estimated;
+      // Test doubles treat these numbers as an already-known route. The product build does not use this provider.
+      for (const mode of ["walk", "bike", "bus", "car"] as const) {
+        const row = estimated.modes[mode];
+        if (row.kind === "ok") row.distanceKind = "route";
+      }
+      return estimated;
     },
   };
 }

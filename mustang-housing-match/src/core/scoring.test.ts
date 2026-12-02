@@ -36,11 +36,11 @@ describe("costFraction", () => {
 });
 
 function okCommute(minutes: Partial<Record<"walk" | "bike" | "bus" | "car", number | null>>): Commute {
-  const mode = (m: number | null | undefined) => (m === null ? { kind: "not-available" as const } : { kind: "ok" as const, minutes: m ?? 10, miles: 1 });
+  const mode = (m: number | null | undefined) => (m === null ? { kind: "not-available" as const } : { kind: "ok" as const, minutes: m ?? 10, miles: 1, distanceKind: "route" as const });
   return {
-    kind: "ok", origin: { lat: 0, lon: 0 },
+    kind: "ok", origin: { lat: 0, lon: 0 }, straightLineMiles: 1,
     modes: { walk: mode(minutes.walk), bike: mode(minutes.bike), bus: mode(minutes.bus), car: mode(minutes.car) },
-    transitDeparture: "2026-10-13T15:00:00.000Z", attribution: [], providerId: "test", referencePointVersion: 1,
+    transitDeparture: "2026-10-13T15:00:00.000Z", attribution: [], providerId: "test", referencePointVersion: 2,
   };
 }
 
@@ -178,9 +178,9 @@ describe("fitScore", () => {
     expect(missing.watchOuts.map((w) => w.category)).not.toContain("commute-failure");
     expect(missing.watchOuts.map((w) => w.text).join(" ")).not.toMatch(/commute/i);
 
-    const fullMissing = fitScore(FOOTHILL.facts, { kind: "address-not-found", referencePointVersion: 1 }, MAYA);
-    expect(fullMissing.score).toBeLessThan(fitScore(FOOTHILL.facts, FOOTHILL_COMMUTE, MAYA).score);
-    expect(missing.score).toBeGreaterThan(fullMissing.score);
+    const fullMissing = fitScore(FOOTHILL.facts, { kind: "address-not-found", referencePointVersion: 2 }, MAYA);
+    expect(fullMissing.score).toBe(missing.score);
+    expect(fullMissing.categories.commute.max).toBe(0);
 
     const cheaper = fitScore(FOOTHILL.facts, null, { ...MAYA, budget: 2000 }, "alpha");
     const tighter = fitScore(FOOTHILL.facts, null, { ...MAYA, budget: 500 }, "alpha");

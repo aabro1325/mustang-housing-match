@@ -5,8 +5,8 @@ import { Card } from "../../components/Card";
 import { Section } from "../../components/Section";
 import { formatNoteDate } from "./dates";
 
-/** Dated notes, oldest first so a conversation reads top to bottom; the composer sits at the end. */
-export function NotesPanel({ notes, onAdd }: { notes: Note[]; onAdd: (text: string) => void }) {
+/** Personal notes. Oldest first. Edit and delete stay on this device. */
+export function NotesPanel({ notes, onAdd, onEdit, onDelete }: { notes: Note[]; onAdd: (text: string) => void; onEdit?: (id: string, text: string) => void; onDelete?: (id: string) => void }) {
   const [draft, setDraft] = useState("");
   const ordered = [...notes].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
@@ -18,16 +18,20 @@ export function NotesPanel({ notes, onAdd }: { notes: Note[]; onAdd: (text: stri
   }
 
   return (
-    <Section title="Notes" aside={ordered.length ? `${ordered.length}` : undefined} id="notes">
+    <Section title="My Notes" aside={ordered.length ? `${ordered.length}` : undefined} id="notes">
       <Card>
         {ordered.length === 0 ? (
-          <p class="small muted">Nothing yet. Jot down what you saw on a tour or what the landlord told you. Notes stay on this device, for you.</p>
+          <p class="small muted">Nothing yet. These notes stay on this device.</p>
         ) : (
           <ul class="notes">
             {ordered.map((n) => (
               <li class="note" key={n.id}>
                 <div class="note__meta"><span class="note__author">{n.authorName}</span><span class="note__date">{formatNoteDate(n.createdAt)}</span></div>
                 <p class="note__text">{n.text}</p>
+                <div class="row">
+                  {onEdit && <Button variant="link" onClick={() => { const next = globalThis.prompt("Edit note", n.text); if (next != null) onEdit(n.id, next); }}>Edit</Button>}
+                  {onDelete && <Button variant="link" onClick={() => onDelete(n.id)}>Delete</Button>}
+                </div>
               </li>
             ))}
           </ul>
@@ -36,7 +40,7 @@ export function NotesPanel({ notes, onAdd }: { notes: Note[]; onAdd: (text: stri
           <textarea
             class="composer__input"
             aria-label="New note"
-            placeholder="Add a note"
+            placeholder="Add personal notes, tour observations, questions, or reminders about this property..."
             value={draft}
             rows={2}
             onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
