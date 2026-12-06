@@ -69,6 +69,8 @@ describe("priority ranks", () => {
     const second = screen.getByRole("combobox", { name: "Second" }) as HTMLSelectElement;
     fireEvent.change(most, { target: { value: "cost" } });
     expect((second.querySelector("option[value='cost']") as HTMLOptionElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/Rank all four/);
     cleanup();
   });
 });
