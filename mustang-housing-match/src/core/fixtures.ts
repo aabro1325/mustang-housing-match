@@ -13,6 +13,7 @@ export const MAYA: Preferences = {
   roomType: "private",
   wantedAmenities: ["parking", "laundry", "utilitiesIncluded"],
   priorities: { cost: 1, commute: 2, lease: 3, amenities: 4 },
+  prioritiesConfirmed: true,
 };
 
 function foothillFacts(): ListingFacts {
@@ -92,19 +93,16 @@ export const CHORRO: Listing = {
 };
 
 function commute(lat: number, lon: number, walk: number, bike: number, bus: number, car: number, miles: number): Commute {
+  const route = (minutes: number) => ({ kind: "ok" as const, minutes, miles, distanceKind: "route" as const });
   return {
     kind: "ok",
     origin: { lat, lon },
-    modes: {
-      walk: { kind: "ok", minutes: walk, miles },
-      bike: { kind: "ok", minutes: bike, miles },
-      bus: { kind: "ok", minutes: bus, miles },
-      car: { kind: "ok", minutes: car, miles },
-    },
+    straightLineMiles: miles,
+    modes: { walk: route(walk), bike: route(bike), bus: route(bus), car: route(car) },
     transitDeparture: TRANSIT_DEPARTURE,
     attribution: FIXTURE_ATTRIBUTION,
     providerId: "fixture",
-    referencePointVersion: 1,
+    referencePointVersion: 2,
   };
 }
 

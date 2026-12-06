@@ -22,7 +22,7 @@ const review: ReviewDraft = {
 
 describe("alpha preferences and review", () => {
   it("keeps only the Match tab", () => {
-    expect(visibleTabs("full").map((t) => t.id)).toEqual(["match", "saved", "compare"]);
+    expect(visibleTabs("full").map((t) => t.id)).toEqual(["home", "match", "saved", "compare", "preferences", "help"]);
     expect(visibleTabs("alpha").map((t) => t.id)).toEqual(["match"]);
   });
 
@@ -32,11 +32,9 @@ describe("alpha preferences and review", () => {
     expect(screen.getByLabelText("Maximum monthly budget")).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Lease length" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Your room" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Cost rank" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Lease rank" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Amenities rank" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Most important" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Fourth" })).toBeTruthy();
     expect(screen.queryByLabelText("Maximum commute time")).toBeNull();
-    expect(screen.queryByRole("radiogroup", { name: "Commute rank" })).toBeNull();
     cleanup();
   });
 
@@ -64,14 +62,13 @@ describe("alpha preferences and review", () => {
 });
 
 describe("priority ranks", () => {
-  it("swaps ranks so the same number cannot be selected twice", () => {
-    render(<PreferencesScreen initial={MAYA} onSave={vi.fn()} onBack={vi.fn()} canGoBack scope="full" />);
-    const cost = screen.getByRole("radiogroup", { name: "Cost rank" });
-    const amenities = screen.getByRole("radiogroup", { name: "Amenities rank" });
-    expect(cost.querySelector("[aria-checked='true']")?.textContent).toBe("1");
-    fireEvent.click(amenities.querySelector("[data-value='1']")!);
-    expect(amenities.querySelector("[aria-checked='true']")?.textContent).toBe("1");
-    expect(cost.querySelector("[aria-checked='true']")?.textContent).toBe("4");
+  it("excludes a criterion that was already chosen", () => {
+    const onSave = vi.fn();
+    render(<PreferencesScreen initial={{ ...MAYA, prioritiesConfirmed: false }} onSave={onSave} onBack={vi.fn()} canGoBack scope="full" />);
+    const most = screen.getByRole("combobox", { name: "Most important" }) as HTMLSelectElement;
+    const second = screen.getByRole("combobox", { name: "Second" }) as HTMLSelectElement;
+    fireEvent.change(most, { target: { value: "cost" } });
+    expect((second.querySelector("option[value='cost']") as HTMLOptionElement).disabled).toBe(true);
     cleanup();
   });
 });

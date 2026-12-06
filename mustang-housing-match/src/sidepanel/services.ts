@@ -49,13 +49,7 @@ export async function createServices(): Promise<Services> {
     { get: (k) => local.get(k), set: (k, v) => local.set(k, v) },
     normalizeAddress,
   );
-  let sharing: SharingProvider;
-  if (env.VITE_SHARING_PROVIDER === "appsync" && env.VITE_APPSYNC_GRAPHQL_ENDPOINT) {
-    const { createAppSyncSharing } = await import("./appsyncSharing");
-    sharing = await createAppSyncSharing(env, local);
-  } else {
-    sharing = localSharingProvider({ store: local });
-  }
+  const sharing: SharingProvider = localSharingProvider({ store: local });
   instance = {
     sync,
     local,

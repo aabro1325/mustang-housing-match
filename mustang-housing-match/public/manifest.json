@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Mustang Housing Match",
-  "version": "1.1.0",
-  "description": "Score an off-campus rental for Cal Poly: capture the listing, see cost and commute, and download a comparison.",
+  "version": "1.2.0",
+  "description": "Compare off-campus rentals for Cal Poly: save listings, score them, and download a report.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "storage", "scripting", "activeTab"],
   "host_permissions": [

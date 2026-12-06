@@ -181,81 +181,30 @@ finish() {
 
 # ──────────────────────────────────────────────────────────────────────────
 # STAGES: author this section. One stage() per step the human takes.
-# Provisioning wizard for Mustang Housing Match: commute needs no API key. The AWS backend, the invitation
-# landing page, and a live build are optional. Re-runnable; Enter keeps saved values.
+# Commute needs no student key. Shared lists and the Amplify backend were removed in 1.2.0.
 
-TOTAL_STAGES=6
-banner "Mustang Housing Match: provision the backend"
+TOTAL_STAGES=2
+banner "Mustang Housing Match: local setup"
 
 stage "Commute (no API key)"
-say "Students do not paste a routing key. Known streets use a distance estimate on the device."
-say "Other addresses use OpenStreetMap geocoding and routing when the network answers, then the same estimate if it does not."
-note "Bus time is an estimate. Leave the old key variables empty. The store package refuses a non-empty key."
-write_env VITE_COMMUTE_PROVIDER "keyless"
+say "Students do not paste a routing key. Walk, bike, and driving times come from a public OpenStreetMap route when it answers."
+say "If it does not, the panel says Not available. It does not invent a travel time."
+note "Bus itineraries need a dev-hosted proxy. See docs/commute-proxy.md. Leave old key variables empty."
+write_env VITE_COMMUTE_PROVIDER "osm"
 write_env VITE_ORS_API_KEY ""
 write_env VITE_TRANSITLAND_API_KEY ""
+write_env VITE_SHARING_PROVIDER "local"
 
-stage "AWS account and Amplify deploy profile"
-say "The backend deploys from this laptop with your own AWS account."
-open_url "https://docs.amplify.aws/react/start/account-setup/"
-step "Follow 'Configure AWS for local development': enable IAM Identity Center, create user 'amplify-admin' with the"
-step "AmplifyBackendDeployFullAccess permission set, then run in another terminal:  aws configure sso"
-step "Name the profile when asked; note the Region you chose (us-west-2 is closest to SLO)."
-ask AWS_PROFILE "AWS CLI profile name [amplify-admin]:"
-AWS_PROFILE="${AWS_PROFILE:-amplify-admin}"
-ask AWS_REGION "AWS Region [us-west-2]:"
-AWS_REGION="${AWS_REGION:-us-west-2}"
-write_env AWS_PROFILE "$AWS_PROFILE"
-write_env AWS_REGION "$AWS_REGION"
-write_env AMPLIFY_SANDBOX_IDENTIFIER "pilot"
-
-stage "Deploy the Shared List backend (Amplify sandbox 'pilot')"
-say "This creates AppSync, DynamoDB, a Cognito identity pool and IAM roles in your account. Cost at pilot scale rounds to zero."
-warn "Never run 'npx ampx sandbox delete --identifier pilot' while a pilot is using that backend."
-if confirm "Run  npx ampx sandbox --identifier pilot --once --outputs-out-dir ./config  now?"; then
-  mkdir -p config
-  AWS_PROFILE="$AWS_PROFILE" AWS_REGION="$AWS_REGION" npx ampx sandbox --identifier pilot --once --outputs-out-dir ./config
-  if [[ -f config/amplify_outputs.json ]]; then
-    region=$(node -e "const o=require('./config/amplify_outputs.json');process.stdout.write(o.custom.sharedListApi.region||o.auth.aws_region||'')")
-    pool=$(node -e "const o=require('./config/amplify_outputs.json');process.stdout.write(o.auth.identity_pool_id||'')")
-    url=$(node -e "const o=require('./config/amplify_outputs.json');process.stdout.write(o.custom.sharedListApi.url||'')")
-    write_env VITE_AWS_REGION "$region"
-    write_env VITE_COGNITO_IDENTITY_POOL_ID "$pool"
-    write_env VITE_APPSYNC_GRAPHQL_ENDPOINT "$url"
-    write_env VITE_APPSYNC_AUTH_MODE "identityPool"
-    write_env VITE_SHARING_PROVIDER "appsync"
-  else
-    warn "config/amplify_outputs.json not found; the deploy did not finish."
-    SKIPPED+=("Amplify sandbox deploy (re-run this wizard or: npx ampx sandbox --identifier pilot --once --outputs-out-dir ./config)")
-  fi
-else
-  note "If the Region is not bootstrapped, the first run asks you to open the Amplify console and choose 'Initialize setup now', then re-run."
-  SKIPPED+=("Amplify sandbox deploy and the four VITE_ backend values")
-fi
-
-stage "Invitation landing page (GitHub Pages)"
-say "Invitation Links point at a static page in this repo's docs/join/ folder."
-open_url "https://github.com/aabro1325/mustang-housing-match/settings/pages"
-step "Build and deployment → Source: 'Deploy from a branch' → Branch: main, folder: /docs → Save."
-step "Wait for the green check; the page will be at https://aabro1325.github.io/mustang-housing-match/join/"
-ask VITE_INVITE_LINK_BASE "Invitation link base [https://aabro1325.github.io/mustang-housing-match/join/]:"
-VITE_INVITE_LINK_BASE="${VITE_INVITE_LINK_BASE:-https://aabro1325.github.io/mustang-housing-match/join/}"
-write_env VITE_INVITE_LINK_BASE "$VITE_INVITE_LINK_BASE"
-
-stage "Build the live extension"
-if confirm "Run  npm run build  with the live providers now?"; then
+stage "Build and load"
+if confirm "Run npm run build now?"; then
   npm run build
-  say "dist/ is the unpacked extension."
+  say "dist/ is the unpacked extension. manifest.json is at the root of dist/."
 else
   SKIPPED+=("npm run build")
 fi
-
-stage "Load it in Chrome and smoke-test"
 open_url "chrome://extensions"
-step "Enable Developer mode → Load unpacked → choose the dist/ folder → click the toolbar icon."
-step "Set preferences, open a Zillow listing, Analyze, confirm the Commute section shows live times with attribution."
-step "Roommates tab: create a list, copy the invitation link, open it in a second Chrome profile and join."
-note "Record where secrets live: .env on this laptop (git-ignored); the AWS stack is 'amplify-mustang-housing-match-pilot-sandbox-*'."
+step "Enable Developer mode, Load unpacked, choose dist/, and click the toolbar icon."
+step "Rank the four criteria, analyze a listing, and confirm commute times are routes or Not available."
 pause "Done?"
 
 finish

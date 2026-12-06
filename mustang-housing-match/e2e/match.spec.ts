@@ -9,11 +9,16 @@ test("set preferences, analyze the fixture Zillow page, see a Scorecard, save it
 
   const panel = await context.newPage();
   await panel.goto(panelUrl(extensionId));
-  await panel.getByRole("button", { name: "Set my preferences" }).click();
+  await panel.getByRole("button", { name: "Get Started" }).click();
   await panel.getByLabel("Maximum monthly budget").fill("1450");
   await panel.getByRole("radio", { name: "Bike" }).click();
   await panel.getByLabel("Maximum commute time").fill("15");
+  await panel.getByRole("combobox", { name: "Most important" }).selectOption("cost");
+  await panel.getByRole("combobox", { name: "Second" }).selectOption("commute");
+  await panel.getByRole("combobox", { name: "Third" }).selectOption("lease");
+  await panel.getByRole("combobox", { name: "Fourth" }).selectOption("amenities");
   await panel.getByRole("button", { name: "Save preferences" }).click();
+  await panel.getByRole("button", { name: "Analyze Current Listing" }).click();
 
   await expect(panel.getByText("Listing detected")).toBeVisible();
   await panel.getByRole("button", { name: "Analyze listing" }).click();
@@ -25,14 +30,12 @@ test("set preferences, analyze the fixture Zillow page, see a Scorecard, save it
   await panel.getByRole("button", { name: "Analyze listing" }).click();
   await expect(panel.getByRole("img", { name: /Fit Score \d+ out of 100/ })).toBeVisible();
   await expect(panel.getByText(/870 Foothill Blvd/).first()).toBeVisible();
-  await expect(panel.getByLabel("Bike (your mode)")).toBeVisible();
-  await expect(panel.getByText(/\d+ min/).first()).toBeVisible();
+  await expect(panel.getByText(/Not available|min/).first()).toBeVisible();
+  await expect(panel.getByText(/doubled/)).toHaveCount(0);
 
-  // A preference change recomputes instantly from the stored Commute.
   const scoreBefore = await panel.getByRole("img", { name: /Fit Score/ }).getAttribute("aria-label");
   await panel.getByRole("button", { name: "Change preferences" }).click();
-  await panel.getByRole("radio", { name: "Walk" }).click();
-  await panel.getByLabel("Maximum commute time").fill("5");
+  await panel.getByLabel("Maximum monthly budget").fill("400");
   await panel.getByRole("button", { name: "Save preferences" }).click();
   const scoreAfter = await panel.getByRole("img", { name: /Fit Score/ }).getAttribute("aria-label");
   expect(scoreAfter).not.toBe(scoreBefore);
@@ -48,6 +51,7 @@ test("an address that cannot be located shows an error instead of a blank panel"
   const panel = await context.newPage();
   await panel.goto(panelUrl(extensionId));
   await panel.getByRole("button", { name: "Skip for now" }).click();
+  await panel.getByRole("tab", { name: "Match" }).click();
   await expect(panel.getByText(/isn't a supported listing/)).toBeVisible();
   await panel.getByRole("button", { name: "Add listing manually" }).click();
   await expect(panel.getByRole("heading", { name: "Tell us about the place" })).toBeVisible();
@@ -67,6 +71,7 @@ test("an unsupported page offers manual and text entry; manual listing scores", 
   const panel = await context.newPage();
   await panel.goto(panelUrl(extensionId));
   await panel.getByRole("button", { name: "Skip for now" }).click();
+  await panel.getByRole("tab", { name: "Match" }).click();
   await expect(panel.getByText(/isn't a supported listing/)).toBeVisible();
   await panel.getByRole("button", { name: "Add listing manually" }).click();
   await panel.getByLabel("Address").fill("1150 Chorro St, San Luis Obispo");

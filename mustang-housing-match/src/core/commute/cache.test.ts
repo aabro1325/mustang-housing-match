@@ -8,10 +8,15 @@ function memCache(): CommuteCache & { map: Map<string, Commute> } {
   return { map, async get(k) { return map.get(k); }, async set(k, c) { map.set(k, c); } };
 }
 
-const ok = (version = 1): Commute => ({
-  kind: "ok", origin: { lat: 1, lon: 2 }, transitDeparture: "2026-10-12T08:00:00-07:00", attribution: [], providerId: "x",
+const ok = (version = 2): Commute => ({
+  kind: "ok", origin: { lat: 1, lon: 2 }, straightLineMiles: 1, transitDeparture: "2026-10-12T08:00:00-07:00", attribution: [], providerId: "x",
   referencePointVersion: version,
-  modes: { walk: { kind: "ok", minutes: 1, miles: 1 }, bike: { kind: "ok", minutes: 1, miles: 1 }, bus: { kind: "not-available" }, car: { kind: "ok", minutes: 1, miles: 1 } },
+  modes: {
+    walk: { kind: "ok", minutes: 1, miles: 1, distanceKind: "route" },
+    bike: { kind: "ok", minutes: 1, miles: 1, distanceKind: "route" },
+    bus: { kind: "not-available" },
+    car: { kind: "ok", minutes: 1, miles: 1, distanceKind: "route" },
+  },
 });
 const now = new Date("2026-10-12T16:00:00Z");
 
@@ -33,7 +38,7 @@ describe("cachedProvider", () => {
     expect(cache.map.size).toBe(1);
   });
   it("caches address-not-found", async () => {
-    const inner: CommuteProvider = { id: "inner", lookup: vi.fn(async (): Promise<Commute> => ({ kind: "address-not-found", referencePointVersion: 1 })) };
+    const inner: CommuteProvider = { id: "inner", lookup: vi.fn(async (): Promise<Commute> => ({ kind: "address-not-found", referencePointVersion: 2 })) };
     const p = cachedProvider(inner, memCache(), (s) => s);
     await p.lookup("x", { now }); await p.lookup("x", { now });
     expect(inner.lookup).toHaveBeenCalledTimes(1);
@@ -53,6 +58,6 @@ describe("cachedProvider", () => {
     const p = cachedProvider(inner, cache, (s) => s);
     const r = await p.lookup("x", { now });
     expect(inner.lookup).toHaveBeenCalledTimes(1);
-    expect(r.referencePointVersion).toBe(1);
+    expect(r.referencePointVersion).toBe(2);
   });
 });

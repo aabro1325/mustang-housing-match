@@ -76,7 +76,7 @@ export function compareView(finalists: SavedListing[], prefs: Preferences): Comp
     const total = result.estimatedMonthlyTotal;
     const minutes = preferredMinutes(saved.commute, prefs.transportMode);
     const mode = saved.commute?.kind === "ok" ? saved.commute.modes[prefs.transportMode] : null;
-    const miles = mode?.kind === "ok" ? mode.miles : null;
+    const miles = mode?.kind === "ok" && mode.distanceKind === "route" ? mode.miles : null;
     const amenities = Object.fromEntries(
       AMENITIES.map((a) => [a, f.amenities[a].value === true ? "yes" : f.amenities[a].value === false ? "no" : "unknown"]),
     ) as Record<AmenityId, "yes" | "no" | "unknown">;

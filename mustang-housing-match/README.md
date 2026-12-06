@@ -9,14 +9,12 @@ What it does, in one pass:
 1. **Capture** the listing you are looking at on Zillow, Craigslist or Apartments.com (or paste a Facebook post, or
    type one in). Anything the page does not state is shown as **Not Listed**, never guessed.
 2. **Review** and correct what was captured, pick a floor plan, choose per-unit or per-person rent.
-3. **Score** it 0–100 against your preferences (budget, how you get to campus, max commute, lease type, room, amenities,
-   and how much each matters), with a cost breakdown, Cal Poly commute times for walk, bike, bus and car, benefits,
-   watch-outs and questions to ask the landlord.
-4. **Compare** finalists side by side and download the comparison as a PDF. Notes stay on this device.
+3. **Score** it 0–100 against a ranking you choose (most important through fourth, weighted 40/30/20/10). Commute counts only when a real route comes back. Benefits, watch-outs, and questions to ask the landlord stay on the scorecard.
+4. **Compare** finalists, download a PDF, or copy a summary. Notes are included only if you check the box.
 
 ## Launch build
 
-`npm run package:store` writes `release/mustang-housing-match-1.1.0.zip` and checks that commute API keys were not compiled in. Load `dist/` unpacked, or unzip the release. Commute works without an API key: known streets use a distance estimate, and other addresses use OpenStreetMap when it is reachable.
+`npm run package:store` writes `release/mustang-housing-match-1.2.0.zip` with `manifest.json` at the archive root. It checks that commute API keys were not compiled in. Load `dist/` unpacked, or unzip the release. Walk, bike, and driving times come from OpenStreetMap when that service answers. Otherwise the panel says Not available. Bus times need the proxy described in `docs/commute-proxy.md`. Release notes: `docs/releases/v1.2.0.md`.
 
 The alpha preview (`npm run build:alpha`, or the `extension-alpha/` folder at the repo root) still hides commute, cost, and sharing.
 
@@ -27,7 +25,7 @@ The alpha preview (`npm run build:alpha`, or the `extension-alpha/` folder at th
 3. Click the extension's toolbar icon; the side panel opens. Set your preferences, then open any listing.
 4. Saved listings, notes, and the comparison stay on this device. Download the comparison from the Compare tab.
 
-Chrome 116 or newer. Preferences stay in your Chrome profile; the shared list lives in the group's backend.
+Chrome 116 or newer. Preferences, notes, and saved listings stay in this Chrome profile.
 
 Tip: when you type a listing in by hand or paste a post, check the **Rent basis** toggle on the Review screen. Rent
 is treated as per unit unless you switch it to per person.
@@ -36,7 +34,7 @@ is treated as per unit unless you switch it to per person.
 
 ```
 npm install
-cp .env.example .env     # fixture commute + local-only sharing by default; no keys needed
+cp .env.example .env     # no API keys; live routing unless you set the provider to fixture
 npm run build            # dist/ is the unpacked extension (side panel, service worker, capture script)
 npm test                 # Vitest: core, providers, capture readers, panel state and components
 npm run e2e              # Playwright: loads dist/ into Chromium and drives the real panel

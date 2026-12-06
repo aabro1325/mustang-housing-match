@@ -25,7 +25,7 @@ export interface ListChange {
   at: string;
 }
 
-export type SavedListingPatch = Partial<Pick<SavedListing, "status" | "finalist" | "tourAt" | "landlordQuestions" | "commute">> & {
+export type SavedListingPatch = Partial<Pick<SavedListing, "status" | "finalist" | "tourAt" | "landlordQuestions" | "commute" | "notes">> & {
   facts?: ListingFacts;
 };
 
@@ -51,7 +51,9 @@ export interface SharingProvider {
   removeMember(listId: string, memberId: string): Promise<void>;
   leaveList(listId: string): Promise<void>;
   listSavedListings(listId: string): Promise<SavedListing[]>;
-  addSavedListing(listId: string, listing: Listing, commute: Commute | null, landlordQuestions: string[]): Promise<SavedListing>;
+  addSavedListing(listId: string, listing: Listing, commute: Commute | null, landlordQuestions: string[], options?: { force?: boolean }): Promise<SavedListing>;
+  /** Copy a saved listing, including notes and status, into another list. Does not delete the source. */
+  adoptSavedListing(listId: string, source: SavedListing): Promise<SavedListing>;
   updateSavedListing(listId: string, savedListingId: string, patch: SavedListingPatch): Promise<SavedListing>;
   removeSavedListing(listId: string, savedListingId: string): Promise<void>;
   addNote(listId: string, savedListingId: string, text: string): Promise<Note>;

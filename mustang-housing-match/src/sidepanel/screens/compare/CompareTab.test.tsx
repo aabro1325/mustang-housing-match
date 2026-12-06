@@ -51,7 +51,7 @@ describe("comparison report", () => {
     const withNote = saved("a", FOOTHILL, FOOTHILL_COMMUTE);
     withNote.notes = [{ id: "n1", authorId: "me", authorName: "Me", text: "Quiet street", createdAt: "2026-10-12T00:00:00Z" }];
     const view = compareView([withNote, saved("b", HATHWAY, HATHWAY_COMMUTE)], MAYA);
-    const text = comparisonReportLines(view, MAYA).join("\n");
+    const text = comparisonReportLines(view, MAYA, true).join("\n");
     expect(text).toContain("Rent:");
     expect(text).toContain("Beds / baths:");
     expect(text).toContain("Square feet:");
