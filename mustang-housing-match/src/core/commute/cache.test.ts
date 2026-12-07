@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { commuteCacheKey, cachedProvider, type CommuteCache } from "./cache";
+import { REFERENCE_POINT_VERSION } from "./referencePoint";
 import type { CommuteProvider } from "./provider";
 import type { Commute } from "../domain";
 
@@ -8,7 +9,7 @@ function memCache(): CommuteCache & { map: Map<string, Commute> } {
   return { map, async get(k) { return map.get(k); }, async set(k, c) { map.set(k, c); } };
 }
 
-const ok = (version = 2): Commute => ({
+const ok = (version = REFERENCE_POINT_VERSION): Commute => ({
   kind: "ok", origin: { lat: 1, lon: 2 }, straightLineMiles: 1, transitDeparture: "2026-10-12T08:00:00-07:00", attribution: [], providerId: "x",
   referencePointVersion: version,
   modes: {
@@ -38,7 +39,7 @@ describe("cachedProvider", () => {
     expect(cache.map.size).toBe(1);
   });
   it("caches address-not-found", async () => {
-    const inner: CommuteProvider = { id: "inner", lookup: vi.fn(async (): Promise<Commute> => ({ kind: "address-not-found", referencePointVersion: 2 })) };
+    const inner: CommuteProvider = { id: "inner", lookup: vi.fn(async (): Promise<Commute> => ({ kind: "address-not-found", referencePointVersion: REFERENCE_POINT_VERSION })) };
     const p = cachedProvider(inner, memCache(), (s) => s);
     await p.lookup("x", { now }); await p.lookup("x", { now });
     expect(inner.lookup).toHaveBeenCalledTimes(1);
@@ -58,6 +59,6 @@ describe("cachedProvider", () => {
     const p = cachedProvider(inner, cache, (s) => s);
     const r = await p.lookup("x", { now });
     expect(inner.lookup).toHaveBeenCalledTimes(1);
-    expect(r.referencePointVersion).toBe(2);
+    expect(r.referencePointVersion).toBe(REFERENCE_POINT_VERSION);
   });
 });

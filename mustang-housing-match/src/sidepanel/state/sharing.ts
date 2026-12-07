@@ -1,7 +1,8 @@
 // Saved-listing state. One controller owns the provider calls and the realtime
 // subscription; screens stay declarative. Per-Member Fit Scores live on each Saved Listing (fitScores) so Build 7's
 // Group Fit reads them straight from state.
-import type { Preferences, SavedListing, Status } from "@/core/domain";
+import type { Commute, Preferences, SavedListing, Status } from "@/core/domain";
+import { REFERENCE_POINT_VERSION } from "@/core/commute/referencePoint";
 import { fitScore } from "@/core/scoring";
 import { SharingError, type SavedListingPatch, type SharedList } from "@/core/sharing/provider";
 import { parseInvite } from "@/core/sharing/invite";
@@ -350,6 +351,25 @@ export class SharingController {
 
   async selectAsGroupChoice(savedListingId: string): Promise<void> {
     await this.patchSaved(savedListingId, { status: "selected" });
+  }
+
+  /** Looks the commute up again and stores it, including a failure, so a saved listing is not left blank. */
+  async retryCommute(savedListingId: string): Promise<void> {
+    const row = this.state.saved.find((s) => s.id === savedListingId);
+    if (!row) return;
+    const address = row.listing.facts.address.value?.trim() ?? "";
+    let value: Commute;
+    if (!address) {
+      value = { kind: "address-not-found", referencePointVersion: REFERENCE_POINT_VERSION };
+    } else {
+      try {
+        value = await this.services.commute.lookup(address, { now: this.services.now() });
+      } catch (e) {
+        value = { kind: "transient-failure", message: e instanceof Error ? e.message : "Lookup failed", referencePointVersion: REFERENCE_POINT_VERSION };
+      }
+    }
+    await this.patchSaved(savedListingId, { commute: value });
+    await this.syncScores();
   }
 
   openDetail(savedListingId: string) {

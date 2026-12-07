@@ -4,9 +4,15 @@ Students never paste an API key. The extension asks a routing service for walk, 
 
 ## What ships by default
 
-The store build calls public Nominatim for geocoding and the public OSRM demo server for routes. Those responses are real routes. Straight-line distance is shown separately and is not a travel time. Bus is **Not available**. A missing or failed lookup is **Not available** or a retryable error. The Fit Score uses a commute only when the preferred mode came back as a route.
+The store build calls public Nominatim for geocoding and the FOSSGIS OSRM servers for routes:
 
-The public OSRM demo server is not a production SLA. Its operators ask projects not to depend on it for heavy use. Nominatim asks for one request at a time and an identifying User-Agent, which a Chrome extension cannot set. For a class-wide rollout, host the proxy below and set `VITE_COMMUTE_PROXY` to its https origin before `npm run package:store`.
+- walk: `https://routing.openstreetmap.de/routed-foot/`
+- bike: `https://routing.openstreetmap.de/routed-bike/`
+- driving: `https://routing.openstreetmap.de/routed-car/`
+
+Those are separate graphs. The old `router.project-osrm.org` demo only has a car graph, so its foot and bike answers were the drive. If walk or bike comes back with the same duration and distance as another mode, that mode is shown as **Not available**. Straight-line distance is shown separately and is not a travel time. Bus is **Not available**. A missing or failed lookup is **Not available** or a retryable error, including from a saved listing. Saving while a lookup is still running waits for that lookup and stores the result. The Fit Score uses a commute only when the preferred mode came back as a route.
+
+FOSSGIS runs these servers for OpenStreetMap contributors and light third-party use ([usage terms](https://fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)). The terms ask for OpenStreetMap attribution and a link to [report a map error](https://www.openstreetmap.org/fixthemap), at most one routing request per second, and no bulk or high-traffic use. A Chrome extension page cannot replace the browser User-Agent; an unmodified browser UA is what those terms accept. Requests are sent one at a time with about a second between them. This is a class project, not a campus-wide service. For a class-wide rollout, host the proxy below and set `VITE_COMMUTE_PROXY` to its https origin before `npm run package:store`. Nominatim has its own one-request-at-a-time rule.
 
 ## Proxy contract
 

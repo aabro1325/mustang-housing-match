@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mustang Housing Match",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Compare off-campus rentals for Cal Poly: save listings, score them, and download a report.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "storage", "scripting", "activeTab"],
@@ -12,7 +12,7 @@
     "https://*.redfin.com/*",
     "https://*.facebook.com/*",
     "https://nominatim.openstreetmap.org/*",
-    "https://router.project-osrm.org/*"
+    "https://routing.openstreetmap.de/*"
   ],
   "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "src/sidepanel/index.html" },

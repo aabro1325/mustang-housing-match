@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import type { Preferences, SavedListing, Status } from "@/core/domain";
 import { fitScore } from "@/core/scoring";
 import { Button } from "../../components/Button";
@@ -17,6 +18,7 @@ export interface SavedDetailActions {
   onEditNote: (id: string, text: string) => void;
   onDeleteNote: (id: string) => void;
   onQuestions: (next: string[]) => void;
+  onRetryCommute: () => Promise<void> | void;
 }
 
 /**
@@ -24,7 +26,12 @@ export interface SavedDetailActions {
  * Scorecard scored against this Member's Preferences.
  */
 export function SavedDetail({ saved, prefs, onBack, actions }: { saved: SavedListing; prefs: Preferences | null; onBack: () => void; actions: SavedDetailActions }) {
-  const result = prefs ? fitScore(saved.listing.facts, saved.commute, prefs) : null;
+  const [retrying, setRetrying] = useState(false);
+  const result = prefs ? fitScore(saved.listing.facts, retrying ? null : saved.commute, prefs) : null;
+  const retry = async () => {
+    setRetrying(true);
+    try { await actions.onRetryCommute(); } finally { setRetrying(false); }
+  };
   return (
     <div class="stack">
       <div class="row row--between">
@@ -57,11 +64,11 @@ export function SavedDetail({ saved, prefs, onBack, actions }: { saved: SavedLis
           listing={saved.listing}
           result={result}
           prefs={prefs}
-          commute={saved.commute ? { status: "done", value: saved.commute } : { status: "idle" }}
+          commute={retrying ? { status: "loading" } : saved.commute ? { status: "done", value: saved.commute } : { status: "idle" }}
           save={{ status: "idle" }}
           onSave={() => {}}
           onEdit={() => {}}
-          onRetryCommute={() => {}}
+          onRetryCommute={() => void retry()}
           onEditAddress={() => {}}
           onAnother={() => {}}
           onPreferences={() => {}}

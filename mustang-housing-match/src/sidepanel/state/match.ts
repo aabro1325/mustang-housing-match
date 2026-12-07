@@ -14,6 +14,7 @@ import { detectSource, isTextListingPage, type DetectedSource } from "@/core/sup
 import { parseTextListing } from "@/core/textListing";
 import { SharingError } from "@/core/sharing/provider";
 import type { RawCapture } from "@/capture/readers/types";
+import { REFERENCE_POINT_VERSION } from "@/core/commute/referencePoint";
 import { KEYS, type Services } from "../services";
 import { createStore, type Store } from "./store";
 
@@ -107,6 +108,8 @@ function applyFloorPlan(base: ListingFacts, plan: FloorPlan | undefined): Listin
 export class MatchController {
   readonly store: Store<MatchState>;
   private stopTabs: (() => void) | undefined;
+  /** The lookup started for the listing currently on the scorecard. Save waits on it instead of storing a blank commute. */
+  private commuteTask: { listing: Listing; done: Promise<void> } | null = null;
 
   constructor(private readonly services: Services, store?: Store<MatchState>, private readonly scope: ReleaseScope = releaseScope()) {
     this.store = store ?? createStore(initialMatchState);
@@ -332,20 +335,39 @@ export class MatchController {
   async lookupCommute(): Promise<void> {
     const listing = this.state.listing;
     if (!listing) return;
+    if (this.commuteTask?.listing === listing) return this.commuteTask.done;
+    const done = this.runLookup(listing);
+    this.commuteTask = { listing, done };
+    try {
+      await done;
+    } finally {
+      if (this.commuteTask?.done === done) this.commuteTask = null;
+    }
+  }
+
+  /** Waits for the lookup already running for this listing, then the caller can store that result. */
+  private async finishCommute(listing: Listing): Promise<void> {
+    if (this.state.listing !== listing || this.state.commute.status !== "loading") return;
+    if (this.commuteTask?.listing === listing) await this.commuteTask.done;
+    else await this.lookupCommute();
+  }
+
+  private async runLookup(listing: Listing): Promise<void> {
     const address = listing.facts.address.value?.trim();
     if (!address) {
-      this.patch({ commute: { status: "done", value: { kind: "address-not-found", referencePointVersion: 1 } } });
+      if (this.state.listing !== listing) return;
+      this.patch({ commute: { status: "done", value: { kind: "address-not-found", referencePointVersion: REFERENCE_POINT_VERSION } } });
       this.recompute();
       return;
     }
-    this.patch({ commute: { status: "loading" } });
+    if (this.state.listing === listing) this.patch({ commute: { status: "loading" } });
     let value: Commute;
     try {
       value = await this.services.commute.lookup(address, { now: this.services.now() });
     } catch (e) {
-      value = { kind: "transient-failure", message: e instanceof Error ? e.message : "Lookup failed", referencePointVersion: 1 };
+      value = { kind: "transient-failure", message: e instanceof Error ? e.message : "Lookup failed", referencePointVersion: REFERENCE_POINT_VERSION };
     }
-    if (this.state.listing !== listing) return; // the student moved on
+    if (this.state.listing !== listing) return;
     this.patch({ commute: { status: "done", value } });
     this.recompute();
   }
@@ -367,9 +389,16 @@ export class MatchController {
   }
 
   async saveListing(): Promise<void> {
-    const { listing, scorecard, commute } = this.state;
-    if (!listing || !scorecard) return;
+    const listing = this.state.listing;
+    if (!listing || !this.state.scorecard) return;
     this.patch({ save: { status: "saving" } });
+    await this.finishCommute(listing);
+    if (this.state.listing !== listing) {
+      this.patch({ save: { status: "idle" } });
+      return;
+    }
+    const { scorecard, commute } = this.state;
+    if (!scorecard) return;
     const sharing = this.services.sharing;
     try {
       let listId = await this.services.local.get<string>(KEYS.currentListId);
@@ -423,8 +452,12 @@ export class MatchController {
   }
 
   async updateExisting(): Promise<void> {
-    const { listing, save, commute, scorecard } = this.state;
-    if (!listing || save.status !== "conflict" || !scorecard) return;
+    const listing = this.state.listing;
+    const save = this.state.save;
+    if (!listing || save.status !== "conflict" || !this.state.scorecard) return;
+    await this.finishCommute(listing);
+    if (this.state.listing !== listing || this.state.save.status !== "conflict") return;
+    const { commute, scorecard } = this.state;
     const rows = await this.services.sharing.listSavedListings(save.listId);
     const existing = rows.find((row) => row.id === save.existingId);
     if (!existing) {
@@ -441,8 +474,12 @@ export class MatchController {
   }
 
   async saveSeparately(): Promise<void> {
-    const { listing, save, scorecard, commute } = this.state;
-    if (!listing || save.status !== "conflict" || save.confident || !scorecard) return;
+    const listing = this.state.listing;
+    const save = this.state.save;
+    if (!listing || save.status !== "conflict" || save.confident || !this.state.scorecard) return;
+    await this.finishCommute(listing);
+    if (this.state.listing !== listing || this.state.save.status !== "conflict" || this.state.save.confident) return;
+    const { scorecard, commute } = this.state;
     const listId = save.listId;
     const questions = landlordQuestions(listing.facts, scorecard.breakdown);
     const separate: Listing = { ...listing, id: `${listing.id}#separate` };

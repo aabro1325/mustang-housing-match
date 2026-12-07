@@ -32,6 +32,8 @@ export function fixtureCommuteProvider(referencePoint: GeoPoint = CAMPUS_REFEREN
   return {
     id: "fixture",
     async lookup(address, { now }): Promise<Commute> {
+      const delayMs = Number((globalThis as { __MHM_COMMUTE_DELAY_MS?: number }).__MHM_COMMUTE_DELAY_MS ?? 0);
+      if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
       const origin = GEOCODES[normalizeFixtureAddress(address)];
       if (!origin) return { kind: "address-not-found", referencePointVersion: REFERENCE_POINT_VERSION };
       const estimated = estimateCommute(origin, now, ["Fixture data (no live lookup)"], "fixture", referencePoint);

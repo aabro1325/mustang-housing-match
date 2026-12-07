@@ -365,7 +365,7 @@ test("production build: full student flow, dedupe, ranks, report, navigation", a
     record("close-reopen-persists", "pass", "New panel page in the same profile shows Welcome Back, the saved count, and the note");
 
     await again.getByRole("tab", { name: "Help" }).click();
-    await expect(again.getByText("Version 1.2.0")).toBeVisible();
+    await expect(again.getByText("Version 1.2.1")).toBeVisible();
     await shot(again, "13-help");
     await again.getByRole("button", { name: "Reopen onboarding" }).click();
     await expect(again.getByRole("heading", { name: "Welcome to Mustang Housing Match!" })).toBeVisible();
@@ -377,7 +377,7 @@ test("production build: full student flow, dedupe, ranks, report, navigation", a
       await expect(again.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
     }
     await shot(again, "14-nav");
-    record("navigation-help-persist", "pass", "All six sections open; Help shows 1.2.0; reopen onboarding left the note and ranks in place");
+    record("navigation-help-persist", "pass", "All six sections open; Help shows 1.2.1; reopen onboarding left the note and ranks in place");
 
     const bad = consoleErrors.concat(session.errors).filter((line) => !/Download the React DevTools|favicon/i.test(line));
     writeFileSync(join(shots, "console-errors.txt"), bad.join("\n") || "(none)");
@@ -412,7 +412,7 @@ test("zip contents load and a manual listing can be saved", async () => {
     await expect(page.getByRole("heading", { name: "Welcome to Mustang Housing Match!" })).toBeVisible();
     await page.getByRole("button", { name: "Skip for now" }).click();
     await page.getByRole("tab", { name: "Help" }).click();
-    await expect(page.getByText("Version 1.2.0")).toBeVisible();
+    await expect(page.getByText("Version 1.2.1")).toBeVisible();
     await page.getByRole("tab", { name: "Match" }).click();
     const other = await session.context.newPage();
     await other.goto("http://localhost:4173/");
@@ -424,7 +424,7 @@ test("zip contents load and a manual listing can be saved", async () => {
     await page.getByRole("button", { name: "Save listing" }).click();
     await expect(page.getByText(/Saved to/)).toBeVisible({ timeout: 25_000 });
     await shot(page, "15-zip-save");
-    record("zip-load", "pass", "Unzipped store archive loaded; manual listing saved; version 1.2.0");
+    record("zip-load", "pass", "Unzipped store archive loaded; manual listing saved; version 1.2.1");
   } finally {
     await session.context.close();
   }
@@ -434,10 +434,10 @@ test("commute: real SLO address, invalid address, failure, and 429", async () =>
   const session = await launch(dist!);
   const page = await session.context.newPage();
   const hits = { nominatim: 0, osrm: 0 };
-  await session.context.route(/nominatim\.openstreetmap\.org|router\.project-osrm\.org/, async (route) => {
+  await session.context.route(/nominatim\.openstreetmap\.org|routing\.openstreetmap\.de|router\.project-osrm\.org/, async (route) => {
     const url = route.request().url();
     if (url.includes("nominatim")) hits.nominatim += 1;
-    if (url.includes("project-osrm")) hits.osrm += 1;
+    if (url.includes("openstreetmap.de") || url.includes("project-osrm")) hits.osrm += 1;
     if (url.includes("NOWHERE-RATE")) return route.fulfill({ status: 429, body: "slow" });
     if (url.includes("NOWHERE-DOWN")) return route.abort("failed");
     return route.continue();

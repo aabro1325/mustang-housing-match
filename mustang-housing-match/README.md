@@ -14,7 +14,7 @@ What it does, in one pass:
 
 ## Launch build
 
-`npm run package:store` writes `release/mustang-housing-match-1.2.0.zip` with `manifest.json` at the archive root. It checks that commute API keys were not compiled in. Load `dist/` unpacked, or unzip the release. Walk, bike, and driving times come from OpenStreetMap when that service answers. Otherwise the panel says Not available. Bus times need the proxy described in `docs/commute-proxy.md`. Release notes: `docs/releases/v1.2.0.md`.
+`npm run package:store` writes `release/mustang-housing-match-1.2.1.zip` with `manifest.json` at the archive root. It checks that commute API keys were not compiled in. Load `dist/` unpacked, or unzip the release. Walk, bike, and driving times come from the FOSSGIS OpenStreetMap routers when those services answer. Otherwise the panel says Not available. Bus times need the proxy described in `docs/commute-proxy.md`. Release notes: `docs/releases/v1.2.1.md`.
 
 The alpha preview (`npm run build:alpha`, or the `extension-alpha/` folder at the repo root) still hides commute, cost, and sharing.
 
