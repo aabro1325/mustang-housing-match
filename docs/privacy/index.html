@@ -15,7 +15,7 @@
   <body>
     <main>
       <h1>Mustang Housing Match privacy policy</h1>
-      <p>Independent student project for IME 4403 at Cal Poly San Luis Obispo. Not affiliated with Cal Poly or any listing site. This policy describes Chrome extension version 1.2.0.</p>
+      <p>Independent student project for IME 4403 at Cal Poly San Luis Obispo. Not affiliated with Cal Poly or any listing site. This policy describes Chrome extension version 1.2.1.</p>
 
       <h2>What stays on your device</h2>
       <p>The extension stores data in your Chrome profile (<code>chrome.storage.local</code>, with a copy of preferences in <code>chrome.storage.sync</code> when Chrome Sync is available):</p>
@@ -33,7 +33,7 @@
       <p>You do not provide an API key. When you analyze a listing, the address may be sent to:</p>
       <ul>
         <li>Nominatim (OpenStreetMap) to find coordinates.</li>
-        <li>The public OSRM demo router for a walk, bike, and driving route to the Robert E. Kennedy Library.</li>
+        <li>The FOSSGIS OpenStreetMap routing server (routing.openstreetmap.de) for a walk, bike, and driving route to the Robert E. Kennedy Library. Requests are sent one at a time.</li>
       </ul>
       <p>If the team configures a commute proxy, the address is sent to that service instead. Bus time is requested only from that proxy. Straight-line distance is calculated on the device from coordinates and is labeled as straight-line, not as a travel time. If a route cannot be determined, the panel says so and does not invent a time. Results are cached on this device.</p>
 

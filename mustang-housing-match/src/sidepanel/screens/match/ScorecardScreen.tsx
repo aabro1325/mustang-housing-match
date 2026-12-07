@@ -192,15 +192,18 @@ export function ScorecardScreen({ listing, result, prefs, commute, save, onSave,
             <div class="modes">
               {TRANSPORT_MODES.map((m) => <ModeTile key={m} mode={m} result={c.modes[m]} preferred={m === preferredMode} />)}
             </div>
-            <p class="fine" style="margin-top:12px">Times are road routes, not straight-line guesses. Bus is shown only when a transit itinerary was returned. {c.straightLineMiles != null ? `Straight-line distance: ${c.straightLineMiles.toFixed(1)} miles.` : ""}</p>
+            <p class="fine" style="margin-top:12px">Times are road routes, not straight-line guesses. Bus is shown only when a transit itinerary was returned. {c.straightLineMiles != null ? `Straight-line distance: ${c.straightLineMiles.toFixed(1)} miles.` : ""} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Report a map error</a></p>
             <p class="attrib">{c.attribution.map((a, i) => <span key={i}>{i > 0 ? " · " : ""}{a}</span>)}</p>
           </Card>
         ) : commute.status === "idle" ? (
-          <Notice tone="info" title="Commute not calculated">This listing doesn't have a commute yet. Analyze it from the Match tab to look up distance and travel times.</Notice>
+          <div class="stack">
+            <Notice tone="info" title="Commute not calculated">This listing doesn't have a commute yet. Retry looks it up from the saved address.</Notice>
+            <Button variant="secondary" onClick={onRetryCommute}>Retry</Button>
+          </div>
         ) : (
           <div class="stack">
             <p class="fine">A route is not available for this address.</p>
-            {!readOnly && <Button variant="secondary" onClick={onRetryCommute}>Retry</Button>}
+            <Button variant="secondary" onClick={onRetryCommute}>Retry</Button>
           </div>
         )}
       </Section>}

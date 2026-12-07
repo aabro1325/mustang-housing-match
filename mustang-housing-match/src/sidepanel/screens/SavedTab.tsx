@@ -42,6 +42,7 @@ export function SavedTab({ controller, onGoMatch }: { controller: SharingControl
             onEditNote: (noteId, text) => void controller.updateNote(id, noteId, text),
             onDeleteNote: (noteId) => void controller.deleteNote(id, noteId),
             onQuestions: (next) => void controller.setQuestions(id, next),
+            onRetryCommute: () => controller.retryCommute(id),
           }}
         />
       );

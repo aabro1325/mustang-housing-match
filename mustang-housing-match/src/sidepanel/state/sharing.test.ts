@@ -73,6 +73,18 @@ describe("SharingController", () => {
     expect(c.state.notice?.text).toMatch(/didn't work/);
   });
 
+  it("fills in a commute that was missing on a saved listing", async () => {
+    const s = services();
+    const c = new SharingController(s, { scoreDebounceMs: 0 });
+    await c.init();
+    await c.createList("Fall house", "Maya");
+    const created = await s.sharing.addSavedListing(c.state.list!.id, listing("room"), null, []);
+    await c.refresh();
+    expect(c.state.saved[0]!.commute).toBeNull();
+    await c.retryCommute(created.id);
+    expect(c.state.saved[0]!.commute?.kind).toBe("ok");
+  });
+
   it("sees saved listings added through the provider, removes one, and syncs this member's fit score", async () => {
     const s = services();
     const c = new SharingController(s, { scoreDebounceMs: 0 });

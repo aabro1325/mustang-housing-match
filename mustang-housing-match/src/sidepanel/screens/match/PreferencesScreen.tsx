@@ -153,6 +153,7 @@ export function PreferencesScreen({ initial, onSave, onBack, onPreview, canGoBac
         </Card>
       </div>
 
+      {error && !error.includes("amount") && !error.includes("commute") && <p class="small" role="alert">{error}</p>}
       <div class="actions" style="margin-top:4px">
         <Button type="submit">Save preferences</Button>
         {canGoBack && <Button variant="secondary" onClick={onBack}>Back</Button>}

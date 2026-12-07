@@ -13,7 +13,7 @@ import { MatchController } from "./state/match";
 import { SharingController } from "./state/sharing";
 import { useStore } from "./state/store";
 
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 
 export function App({ services: injected }: { services?: Services } = {}) {
   const [services, setServices] = useState<Services | undefined>(injected);

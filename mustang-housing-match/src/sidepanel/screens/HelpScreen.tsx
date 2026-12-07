@@ -15,7 +15,7 @@ export function HelpScreen({ version, onReopenOnboarding }: { version: string; o
         </ol>
       </Section>
       <Section title="Commute" id="help-commute">
-        <p class="small">Walk, bike, and driving times come from a public OpenStreetMap route when that service answers. Straight-line distance is labeled separately and is not a travel time. Bus time is not available unless a developer-hosted transit service is configured. If a time cannot be determined, the panel says Not available and you can retry. The Fit Score uses a commute only when a real route came back. No API key is required from you.</p>
+        <p class="small">Walk, bike, and driving times come from the FOSSGIS OpenStreetMap routing server, one mode at a time. Straight-line distance is labeled separately and is not a travel time. If a router repeats the same drive for walking or biking, those modes say Not available. Bus time is not available unless a developer-hosted transit service is configured. If a time cannot be determined, the panel says Not available and you can retry, including from a saved listing. Saving while a lookup is still running keeps the result when it arrives. The Fit Score uses a commute only when a real route came back. No API key is required from you. Data © OpenStreetMap contributors.</p>
       </Section>
       <Section title="Onboarding" id="help-onboarding">
         <p class="small">Reopening the introduction does not erase preferences, listings, or notes.</p>

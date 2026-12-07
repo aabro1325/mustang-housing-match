@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { memoryStore } from "@/core/storage";
 import { DEFAULT_PREFERENCES, emptyFacts, listed, type Commute, type Preferences } from "@/core/domain";
-import { MAYA } from "@/core/fixtures";
+import { FOOTHILL_COMMUTE, MAYA } from "@/core/fixtures";
 import { fixtureCommuteProvider } from "@/providers/commute/fixture";
 import { localSharingProvider } from "@/providers/sharing/local";
 import type { RawCapture } from "@/capture/readers/types";
@@ -233,5 +233,43 @@ describe("MatchController", () => {
     resolvers[1]!({ kind: "ok", origin: { lat: 0, lon: 0 }, straightLineMiles: null, modes: { walk: { kind: "not-available" }, bike: { kind: "not-available" }, bus: { kind: "not-available" }, car: { kind: "not-available" } }, transitDeparture: "", attribution: [], providerId: "slow", referencePointVersion: 2 });
     await p2;
     expect(c.state.commute).toMatchObject({ status: "done", value: { kind: "ok" } });
+  });
+
+  it("stores the in-flight commute when save is clicked before the lookup finishes", async () => {
+    let resolveLookup: (value: Commute) => void = () => {};
+    const slow: CommuteProvider = { id: "slow", lookup: () => new Promise<Commute>((resolve) => { resolveLookup = resolve; }) };
+    const c = new MatchController(fakeServices({}, slow));
+    await c.init();
+    await c.analyze();
+    const reviewed = c.confirmReview();
+    await flush();
+    expect(c.state.commute.status).toBe("loading");
+    const saving = c.saveListing();
+    await flush();
+    expect(c.state.save.status).toBe("saving");
+    resolveLookup(FOOTHILL_COMMUTE);
+    await reviewed;
+    await saving;
+    expect(c.state.save.status).toBe("saved");
+    const lists = await c["services"].sharing.myLists();
+    const saved = await c["services"].sharing.listSavedListings(lists[0]!.id);
+    expect(saved[0]!.commute).toMatchObject({ kind: "ok", modes: { bike: { kind: "ok", minutes: 9 } } });
+  });
+
+  it("stores a failed lookup instead of a blank commute when save wins the race", async () => {
+    let resolveLookup: (value: Commute) => void = () => {};
+    const slow: CommuteProvider = { id: "slow", lookup: () => new Promise<Commute>((resolve) => { resolveLookup = resolve; }) };
+    const c = new MatchController(fakeServices({}, slow));
+    await c.init();
+    await c.analyze();
+    const reviewed = c.confirmReview();
+    await flush();
+    const saving = c.saveListing();
+    resolveLookup({ kind: "transient-failure", message: "Commute lookup timed out.", referencePointVersion: 3 });
+    await reviewed;
+    await saving;
+    const lists = await c["services"].sharing.myLists();
+    const saved = await c["services"].sharing.listSavedListings(lists[0]!.id);
+    expect(saved[0]!.commute).toMatchObject({ kind: "transient-failure" });
   });
 });
